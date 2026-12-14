@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AGGY — Awarding of Glazed Gang of the Year</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="stage-spotlight"></div>
+
+    <!-- Верхняя панель навигации -->
+    <header class="top-bar">
+        <div class="brand-mini" title="Awarding of Glazed Gang of the Year">
+            <span class="crown-icon">♛</span>
+            <span class="brand-abbr">AGGY</span>
+            <span class="brand-full">• Awarding of Glazed Gang of the Year</span>
+        </div>
+        <div class="auth-controls" id="authControls">
+            <button class="btn-copper" id="openAuthBtn">Войти в Банду</button>
+        </div>
+    </header>
+
+    <!-- Многослойная шапка: фон (banner.jpg) + крупный логотип (logo.png) + текст (banner-text.png) -->
+    <section class="hero-banner-wrap">
+        <div class="banner-frame">
+            <img src="banner.jpg" alt="AGGY — Фон шапки" class="hero-banner-img" onerror="this.style.display='none'">
+            <div class="banner-vignette"></div>
+
+            <!-- Композиция логотипа и текста поверх фона -->
+            <div class="hero-composition">
+                <div class="hero-logo-aura" aria-hidden="true"></div>
+
+                <!-- Слой 2: Главный логотип -->
+                <div class="hero-logo-wrap" id="heroLogoWrap">
+                    <img
+                        src="logo.png"
+                        alt="AGGY — Логотип премии"
+                        class="hero-logo-img"
+                        onerror="this.closest('.hero-logo-wrap').style.display='none'">
+                    <div class="hero-logo-shimmer" aria-hidden="true"></div>
+                </div>
+
+                <!-- Слой 3: Текст на баннере -->
+                <div class="hero-text-wrap" id="heroTextWrap">
+                    <img
+                        src="banner-text.png"
+                        alt="Awarding of Glazed Gang of the Year"
+                        class="hero-text-img"
+                        onerror="this.closest('.hero-text-wrap').style.display='none'">
+                    <div class="hero-text-shimmer" aria-hidden="true"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Разделитель из колючей проволоки -->
+        <div class="barbed-divider hero-wire-divider" aria-hidden="true"></div>
+    </section>
+
+    <!-- Расписание премии -->
+    <section class="schedule-section" aria-label="Расписание премии">
+        <div class="schedule-card">
+            <div class="schedule-item">
+                <span class="schedule-date">14-24 декабря</span>
+                <span class="schedule-sep">—</span>
+                <span class="schedule-label">Голосование</span>
+            </div>
+            <div class="schedule-item">
+                <span class="schedule-date">24-27 декабря</span>
+                <span class="schedule-sep">—</span>
+                <span class="schedule-label">Подсчитывание голосов</span>
+            </div>
+            <div class="schedule-item schedule-item-final">
+                <span class="schedule-date">27 декабря в 19:00</span>
+                <span class="schedule-sep">—</span>
+                <span class="schedule-label">Результаты премии</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Таймер обратного отсчёта до конца голосования -->
+    <section class="countdown-section" aria-label="Таймер до конца голосования">
+        <div class="countdown-title" id="countdownTitle">До конца голосования осталось</div>
+        <div class="countdown-grid" id="countdownGrid">
+            <div class="countdown-unit">
+                <div class="countdown-value" id="cdDays">00</div>
+                <div class="countdown-label" id="cdDaysLabel">дней</div>
+            </div>
+            <div class="countdown-colon" aria-hidden="true">:</div>
+            <div class="countdown-unit">
+                <div class="countdown-value" id="cdHours">00</div>
+                <div class="countdown-label" id="cdHoursLabel">часов</div>
+            </div>
+            <div class="countdown-colon" aria-hidden="true">:</div>
+            <div class="countdown-unit">
+                <div class="countdown-value" id="cdMinutes">00</div>
+                <div class="countdown-label" id="cdMinutesLabel">минут</div>
+            </div>
+            <div class="countdown-colon" aria-hidden="true">:</div>
+            <div class="countdown-unit">
+                <div class="countdown-value" id="cdSeconds">00</div>
+                <div class="countdown-label" id="cdSecondsLabel">секунд</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Раздел для Admin: Предложенные номинанты -->
+    <section class="admin-panel container" id="adminSuggestionsSection" style="display: none;">
+        <div class="nomination-stage admin-box">
+            <div class="nomination-header centered-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker">КАБИНЕТ ГЛАВАРЯ</div>
+                    <h2>♛ Предложенные номинанты <span class="badge-count" id="suggestionsCount">0</span></h2>
+                    <p>Заявки от участников Банды. Одобряй сильные варианты, чтобы они попали в номинации.</p>
+                </div>
+            </div>
+            <div class="nominees-grid" id="suggestionsGrid"></div>
+        </div>
+    </section>
+
+    <!-- Раздел для Admin: Предложенные номинации -->
+    <section class="admin-panel container" id="adminNominationSuggestionsSection" style="display: none;">
+        <div class="nomination-stage admin-box">
+            <div class="nomination-header centered-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker">КАБИНЕТ ГЛАВАРЯ</div>
+                    <h2>♛ Предложенные номинации <span class="badge-count" id="nomSuggestionsCount">0</span></h2>
+                    <p>Новые категории от участников вместе со списком кандидатур. При одобрении номинация и все кандидаты добавятся сразу.</p>
+                </div>
+            </div>
+            <div class="nom-suggestions-grid" id="nomSuggestionsGrid"></div>
+        </div>
+    </section>
+
+    <!-- Пул из 5 статуэток номинаций -->
+    <main class="pool-section" id="nominationsPoolSection">
+        <div class="pool-intro">
+            <div class="category-kicker">AGGY • AWARDING OF GLAZED GANG OF THE YEAR</div>
+            <h2>ПУЛ НОМИНАЦИЙ</h2>
+            <p>Листай статуэтки стрелками под пулом и нажми на нужную, чтобы открыть список номинантов</p>
+        </div>
+
+        <div class="rotating-pool-viewport" id="poolViewport">
+            <div class="rotating-pool-track" id="poolTrack">
+                <div class="loader">Загрузка статуэток...</div>
+            </div>
+        </div>
+
+        <div class="pool-controls-below">
+            <button type="button" class="pool-nav-btn" id="poolPrevBtn" title="Предыдущая номинация">‹</button>
+            <button type="button" class="pool-nav-btn" id="poolNextBtn" title="Следующая номинация">›</button>
+        </div>
+
+        <div class="suggest-nomination-cta">
+            <button type="button" class="btn-copper" id="openSuggestNominationBtn">✦ Предложить номинацию</button>
+        </div>
+    </main>
+
+    <!-- Раздел для Admin: Статистика голосов по каждой номинации (анонимно) -->
+    <section class="admin-panel container" id="adminStatsSection" style="display: none;">
+        <div class="nomination-stage admin-box">
+            <div class="nomination-header centered-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker">СТАТИСТИКА ГОЛОСОВАНИЯ</div>
+                    <h2>♛ Итоги по номинациям <span class="badge-count" id="totalVotesCount">0</span></h2>
+                    <p id="adminStatsSummary">Анонимная сводка голосов по каждому кандидату без отображения проголосовавших.</p>
+                </div>
+            </div>
+            <div class="stats-grid" id="adminStatsGrid"></div>
+        </div>
+    </section>
+
+    <!-- Стилизованное окно выбора номинантов при клике на статуэтку -->
+    <div class="modal-backdrop" id="nominationDropdownModal">
+        <div class="modal-box nomination-modal-box">
+            <button class="modal-close" data-close="nominationDropdownModal">&times;</button>
+            <div class="nomination-header centered-header modal-nom-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker" id="modalNominationKicker">НОМИНАЦИЯ AGGY</div>
+                    <h2 id="modalNominationTitle">Название номинации</h2>
+                    <p id="modalNominationDesc"></p>
+                </div>
+            </div>
+            <div class="barbed-divider modal-wire-divider" aria-hidden="true"></div>
+            <div class="nominees-grid" id="modalNomineesGrid"></div>
+        </div>
+    </div>
+
+    <!-- Футер -->
+    <footer class="footer">
+        <div class="barbed-divider footer-wire-divider" aria-hidden="true"></div>
+        <p>♛ AGGY • AWARDING OF GLAZED GANG OF THE YEAR • ВСЕ ПРАВА ЗАЩИЩЕНЫ КОЛЮЧЕЙ ПРОВОЛОКОЙ ♛</p>
+    </footer>
+
+    <!-- Модальное окно Входа / Регистрации -->
+    <div class="modal-backdrop" id="authModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="authModal">&times;</button>
+            <div class="modal-crown">♛</div>
+            <h2 id="authModalTitle">Вход для своих</h2>
+            <p class="modal-hint">Введи свой никнейм и пароль, чтобы отдать голос или предложить кандидата.</p>
+            
+            <form id="authForm">
+                <div class="input-group">
+                    <label>Никнейм (Логин)</label>
+                    <input type="text" id="authUsername" placeholder="Например: Пират" required minlength="2">
+                </div>
+                <div class="input-group">
+                    <label>Пароль</label>
+                    <input type="password" id="authPassword" placeholder="Минимум 6 символов" required minlength="6">
+                </div>
+                <div class="auth-error" id="authError"></div>
+                <button type="submit" class="btn-crimson full-width" id="authSubmitBtn">Войти</button>
+            </form>
+
+            <div class="auth-switch">
+                <span id="authSwitchText">Впервые на премии?</span>
+                <button type="button" class="link-btn" id="toggleAuthModeBtn">Зарегистрироваться</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно добавления / редактирования / предложения номинанта -->
+    <div class="modal-backdrop" id="addNomineeModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="addNomineeModal">&times;</button>
+            <div class="modal-crown">✦</div>
+            <h2 id="nomineeModalTitle">Предложить вариант</h2>
+            <p class="modal-hint" id="addNomineeCategoryTitle">Категория: ...</p>
+
+            <form id="addNomineeForm">
+                <input type="hidden" id="targetNominationId">
+                <input type="hidden" id="editNomineeId">
+                <div class="input-group">
+                    <label>Имя / Название варианта *</label>
+                    <input type="text" id="nomineeName" placeholder="Кто или что номинируется?" required>
+                </div>
+                <div class="input-group">
+                    <label>Описание / Пруф / Цитата</label>
+                    <input type="text" id="nomineeSubtitle" placeholder="За какие заслуги (необязательно)">
+                </div>
+                
+                <div class="input-group">
+                    <label>Загрузить фото или видео с устройства</label>
+                    <input type="file" id="nomineeFile" accept="image/*,video/*" class="file-input">
+                </div>
+
+                <div class="or-divider">ИЛИ ВСТАВИТЬ ССЫЛКУ</div>
+
+                <div class="input-group">
+                    <label>Ссылка на фото / видео (URL)</label>
+                    <input type="url" id="nomineeImage" placeholder="https://... (необязательно)">
+                </div>
+
+                <div class="upload-status" id="uploadStatus"></div>
+                <button type="submit" class="btn-crimson full-width" id="submitNomineeBtn">Отправить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно предложения новой номинации -->
+    <div class="modal-backdrop" id="suggestNominationModal">
+        <div class="modal-box">
+            <button class="modal-close" data-close="suggestNominationModal">&times;</button>
+            <div class="modal-crown">♛</div>
+            <h2>Предложить номинацию</h2>
+            <p class="modal-hint">Придумай новую категорию и укажи минимум 3 кандидатуры. Заявка отправится Admin.</p>
+
+            <form id="suggestNominationForm">
+                <div class="input-group">
+                    <label>Название номинации *</label>
+                    <input type="text" id="suggestNomTitle" placeholder="Например: Прорыв года" required minlength="2">
+                </div>
+
+                <div class="input-group">
+                    <label>Кандидатуры (минимум 3) *</label>
+                    <div class="candidates-inputs-list" id="suggestCandidatesList"></div>
+                    <button type="button" class="btn-outline add-candidate-row-btn" id="addCandidateFieldBtn">+ Добавить ещё кандидатуру</button>
+                </div>
+
+                <div class="auth-error" id="suggestNomError"></div>
+                <button type="submit" class="btn-crimson full-width" id="submitSuggestNomBtn">Предложить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно просмотра видео номинанта -->
+    <div class="modal-backdrop" id="videoPreviewModal">
+        <div class="modal-box video-modal-box">
+            <button class="modal-close" data-close="videoPreviewModal">&times;</button>
+            <div class="video-modal-header">
+                <div class="category-kicker">ВИДЕО НОМИНАНТА</div>
+                <h2 id="videoModalTitle">Видео</h2>
+                <p class="modal-hint" id="videoModalSubtitle"></p>
+            </div>
+            <div class="video-player-frame">
+                <video id="videoModalPlayer" class="video-modal-player" controls playsinline></video>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,2155 @@
+:root {
+    --bg-void: #050405;
+    --bg-elevated: #0e0a0b;
+    --bg-card: #120d0e;
+    --crimson: #a8101e;
+    --crimson-gloss: #d91829;
+    --crimson-deep: #49050c;
+    --copper: #d48c6a;
+    --copper-bright: #f7c7ae;
+    --copper-shadow: #6e3d28;
+    --gold-glow: #ffd55a;
+    --gold-deep: #c9921a;
+    --text-main: #fbf4f0;
+    --text-muted: #a69087;
+    --border-gloss: rgba(247, 199, 174, 0.42);
+    --cursor-x: -999px;
+    --cursor-y: -999px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-family: 'Montserrat', sans-serif;
+    line-height: 1.5;
+    overflow-x: hidden;
+    position: relative;
+}
+
+/* Живой сценический свет + точный золотой отблеск под курсором */
+.stage-spotlight {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+        radial-gradient(280px circle at var(--cursor-x) var(--cursor-y), rgba(255, 213, 90, 0.11) 0%, rgba(201, 146, 26, 0.04) 45%, transparent 72%),
+        radial-gradient(ellipse 65% 42% at 50% 0%, rgba(230, 28, 46, 0.24) 0%, transparent 72%),
+        radial-gradient(circle at 15% 55%, rgba(212, 140, 106, 0.09) 0%, transparent 50%),
+        radial-gradient(circle at 85% 65%, rgba(168, 16, 30, 0.16) 0%, transparent 55%);
+    animation: stageBreathing 9s ease-in-out infinite alternate;
+}
+
+@keyframes stageBreathing {
+    0% {
+        opacity: 0.88;
+        filter: brightness(0.96);
+    }
+    100% {
+        opacity: 1;
+        filter: brightness(1.08);
+    }
+}
+
+/* Холст с плавающими искрами */
+.ambient-sparks-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.78;
+}
+
+header, section, nav, main, footer {
+    position: relative;
+    z-index: 1;
+}
+
+/* Верхняя панель */
+.top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 13px 32px;
+    background: rgba(5, 4, 5, 0.86);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(212, 140, 106, 0.3);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+}
+
+.top-bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 5%, rgba(255, 213, 90, 0.65) 50%, transparent 95%);
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+.brand-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    letter-spacing: 2.2px;
+    font-size: 1.02rem;
+    background: linear-gradient(110deg, var(--copper) 15%, #fff5d6 48%, var(--gold-glow) 60%, var(--copper) 85%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: goldTextShimmer 7s ease-in-out infinite;
+}
+
+.brand-full {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    opacity: 0.85;
+}
+
+@keyframes goldTextShimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+.crown-icon {
+    -webkit-text-fill-color: var(--crimson-gloss);
+    color: var(--crimson-gloss);
+    font-size: 1.35rem;
+    filter: drop-shadow(0 0 10px rgba(230, 28, 46, 0.85));
+    animation: crownGlow 3.6s ease-in-out infinite;
+}
+
+@keyframes crownGlow {
+    0%, 100% {
+        filter: drop-shadow(0 0 8px rgba(230, 28, 46, 0.75));
+        transform: scale(1);
+    }
+    50% {
+        filter: drop-shadow(0 0 16px rgba(255, 71, 87, 1)) drop-shadow(0 0 6px rgba(255, 213, 90, 0.7));
+        transform: scale(1.06);
+    }
+}
+
+.auth-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-badge {
+    font-size: 0.88rem;
+    color: var(--copper-bright);
+    font-weight: 700;
+    padding: 7px 14px;
+    border: 1px solid var(--border-gloss);
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(212, 140, 106, 0.14), rgba(10, 8, 9, 0.7));
+}
+
+.user-badge.is-admin {
+    border-color: var(--crimson-gloss);
+    background: linear-gradient(135deg, rgba(230, 28, 46, 0.35), rgba(73, 5, 12, 0.75));
+    color: #fff;
+    box-shadow: 0 0 18px rgba(230, 28, 46, 0.4);
+}
+
+/* Кнопки с металлическим отблеском при наведении */
+.btn-copper, .btn-crimson, .btn-outline, .btn-approve, .btn-reject {
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 11px 22px;
+    border-radius: 6px;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.btn-copper::after,
+.btn-crimson::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -130%;
+    width: 60%;
+    height: 180%;
+    background: linear-gradient(105deg, transparent 15%, rgba(255, 232, 150, 0.52) 50%, transparent 85%);
+    transform: skewX(-22deg);
+    transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.btn-copper:hover::after,
+.btn-crimson:hover::after {
+    left: 150%;
+}
+
+.btn-copper {
+    background: linear-gradient(180deg, var(--copper-bright) 0%, var(--copper) 52%, var(--copper-shadow) 100%);
+    color: #090605;
+    border: 1px solid var(--copper-bright);
+    box-shadow: 0 4px 18px rgba(212, 140, 106, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.btn-copper:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(255, 213, 90, 0.42);
+}
+
+.btn-crimson {
+    background: linear-gradient(180deg, #ff2a3c 0%, var(--crimson-gloss) 45%, var(--crimson) 85%, var(--crimson-deep) 100%);
+    color: #fff;
+    border: 1px solid var(--copper-bright);
+    box-shadow: 0 5px 22px rgba(230, 28, 46, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.btn-crimson:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(230, 28, 46, 0.72);
+}
+
+.btn-outline {
+    background: rgba(18, 13, 14, 0.7);
+    color: var(--copper-bright);
+    border: 1px solid rgba(212, 140, 106, 0.45);
+}
+
+.btn-outline:hover {
+    background: rgba(212, 140, 106, 0.14);
+    border-color: var(--copper-bright);
+    box-shadow: 0 0 18px rgba(255, 213, 90, 0.24);
+}
+
+.btn-approve {
+    background: linear-gradient(180deg, #279e54 0%, #166634 100%);
+    color: #fff;
+    border: 1px solid #59e38c;
+    flex: 1;
+}
+
+.btn-reject {
+    background: rgba(168, 16, 30, 0.25);
+    color: #ff9aa3;
+    border: 1px solid var(--crimson-gloss);
+}
+
+.btn-reject:hover {
+    background: var(--crimson-gloss);
+    color: #fff;
+}
+
+.full-width {
+    width: 100%;
+}
+
+/* Многослойная шапка: фон + крупный логотип по центру + текст снизу */
+.hero-banner-wrap {
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+}
+
+.banner-frame {
+    position: relative;
+    width: 100%;
+    min-height: clamp(260px, 42vw, 720px);
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 45%, rgba(168, 16, 30, 0.22) 0%, transparent 72%);
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 62%,
+        rgba(0, 0, 0, 0.9) 75%,
+        rgba(0, 0, 0, 0.52) 86%,
+        rgba(0, 0, 0, 0.16) 94%,
+        transparent 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        #000 0%,
+        #000 62%,
+        rgba(0, 0, 0, 0.9) 75%,
+        rgba(0, 0, 0, 0.52) 86%,
+        rgba(0, 0, 0, 0.16) 94%,
+        transparent 100%
+    );
+}
+
+/* Слой 1: фоновый баннер задаёт естественные пропорции шапки */
+.hero-banner-img {
+    position: relative;
+    width: 100%;
+    height: auto;
+    display: block;
+    z-index: 0;
+}
+
+/* Мягкая боковая и верхняя виньетка */
+.banner-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(5, 4, 5, 0.22) 0%,
+            rgba(5, 4, 5, 0) 24%,
+            rgba(5, 4, 5, 0) 64%,
+            rgba(5, 4, 5, 0.62) 100%
+        ),
+        linear-gradient(
+            to right,
+            rgba(5, 4, 5, 0.82) 0%,
+            rgba(5, 4, 5, 0.3) 8%,
+            rgba(5, 4, 5, 0) 18%,
+            rgba(5, 4, 5, 0) 82%,
+            rgba(5, 4, 5, 0.3) 92%,
+            rgba(5, 4, 5, 0.82) 100%
+        );
+}
+
+/* Композиция поверх фона: логотип увеличен в 2 раза и строго по центру */
+.hero-composition {
+    --logo-height: 124%;
+    --logo-top: 47%;
+    --text-height: 25%;
+    --text-bottom: 2%;
+
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.hero-logo-aura {
+    position: absolute;
+    top: var(--logo-top);
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(420px, 54vw, 960px);
+    height: 82%;
+    border-radius: 50%;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(255, 213, 90, 0.28) 0%,
+        rgba(217, 24, 41, 0.28) 42%,
+        transparent 72%
+    );
+    filter: blur(42px);
+    pointer-events: none;
+    animation: logoAuraPulse 5s ease-in-out infinite alternate;
+}
+
+@keyframes logoAuraPulse {
+    0% {
+        opacity: 0.68;
+        transform: translate(-50%, -50%) scale(0.95);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.08);
+    }
+}
+
+/* Слой 2: Главный логотип увеличен в 2 раза и отцентрирован */
+.hero-logo-wrap {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --glint-x: -999px;
+    --glint-y: -999px;
+    position: absolute;
+    top: var(--logo-top);
+    left: 50%;
+    height: var(--logo-height);
+    width: max-content;
+    max-width: none;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    translate: -50% -50%;
+    transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition: transform 0.24s ease-out;
+    animation: logoFloat 6.5s ease-in-out infinite;
+    filter:
+        drop-shadow(0 18px 38px rgba(0, 0, 0, 0.94))
+        drop-shadow(0 0 32px rgba(255, 213, 90, 0.32));
+}
+
+@keyframes logoFloat {
+    0%, 100% { translate: -50% -50%; }
+    50% { translate: -50% calc(-50% - 7px); }
+}
+
+.hero-logo-img {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* Золотой перелив строго по силуэту logo.png */
+.hero-logo-shimmer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: url('logo.png');
+    mask-image: url('logo.png');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    mix-blend-mode: screen;
+    opacity: 0.92;
+}
+
+.hero-logo-shimmer::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: linear-gradient(
+        112deg,
+        transparent 30%,
+        rgba(255, 213, 90, 0.25) 44%,
+        rgba(255, 245, 200, 0.88) 50%,
+        rgba(255, 213, 90, 0.25) 56%,
+        transparent 70%
+    );
+    transform: translateX(-115%);
+    animation: logoGoldSweep 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Точный локальный золотой блик строго под курсором (радиус в px) */
+.hero-logo-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(
+        150px circle at var(--glint-x) var(--glint-y),
+        rgba(255, 240, 175, 0.72) 0%,
+        rgba(255, 213, 90, 0.28) 42%,
+        transparent 100%
+    );
+    transition: opacity 0.22s ease;
+}
+
+.hero-logo-wrap:hover .hero-logo-shimmer::after {
+    opacity: 1;
+}
+
+/* Слой 3: Текст в нижней части баннера */
+.hero-text-wrap {
+    --glint-x: -999px;
+    --glint-y: -999px;
+    position: absolute;
+    bottom: var(--text-bottom);
+    left: 50%;
+    translate: -50% 0;
+    height: var(--text-height);
+    width: max-content;
+    max-width: 96vw;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    filter:
+        drop-shadow(0 12px 26px rgba(0, 0, 0, 0.96))
+        drop-shadow(0 0 20px rgba(255, 213, 90, 0.25));
+}
+
+.hero-text-img {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* Золотой перелив строго по силуэту banner-text.png */
+.hero-text-shimmer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    -webkit-mask-image: url('banner-text.png');
+    mask-image: url('banner-text.png');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    mix-blend-mode: screen;
+    opacity: 0.92;
+}
+
+.hero-text-shimmer::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: linear-gradient(
+        112deg,
+        transparent 32%,
+        rgba(255, 213, 90, 0.24) 45%,
+        rgba(255, 245, 200, 0.85) 50%,
+        rgba(255, 213, 90, 0.24) 55%,
+        transparent 68%
+    );
+    transform: translateX(-115%);
+    animation: logoGoldSweep 5.4s cubic-bezier(0.22, 1, 0.36, 1) 0.45s infinite;
+}
+
+.hero-text-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(
+        130px circle at var(--glint-x) var(--glint-y),
+        rgba(255, 240, 175, 0.65) 0%,
+        rgba(255, 213, 90, 0.24) 45%,
+        transparent 100%
+    );
+    transition: opacity 0.22s ease;
+}
+
+.hero-text-wrap:hover .hero-text-shimmer::after {
+    opacity: 1;
+}
+
+@keyframes logoGoldSweep {
+    0%, 48% { transform: translateX(-115%); }
+    78%, 100% { transform: translateX(115%); }
+}
+
+/* Декоративная колючая проволока с металлическим золотым бликом */
+.barbed-divider {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 1120px;
+    height: 30px;
+    margin: 0 auto;
+    overflow: hidden;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='30' viewBox='0 0 120 30'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffe6a3'/%3E%3Cstop offset='48%25' stop-color='%23d48c6a'/%3E%3Cstop offset='100%25' stop-color='%235a2b1a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 15 Q30 9 60 15 T120 15' fill='none' stroke='url(%23g)' stroke-width='2.1'/%3E%3Cpath d='M0 15 Q30 21 60 15 T120 15' fill='none' stroke='%239c573c' stroke-width='1.5' opacity='0.9'/%3E%3Cg stroke='url(%23g)' stroke-linecap='round'%3E%3Cpath d='M55 12 L65 18 M55 18 L65 12' stroke-width='2.3'/%3E%3Cpath d='M58 13 L49 3 M62 17 L71 27' stroke-width='2'/%3E%3Cpath d='M62 13 L71 3 M58 17 L49 27' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
+    background-size: 120px 30px;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 8px rgba(255, 213, 90, 0.22));
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
+}
+
+.barbed-divider::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        105deg,
+        transparent 38%,
+        rgba(255, 232, 150, 0.5) 50%,
+        transparent 62%
+    );
+    mix-blend-mode: screen;
+    transform: translateX(-100%);
+    animation: wireGlintSweep 7.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes wireGlintSweep {
+    0%, 60% { transform: translateX(-100%); }
+    88%, 100% { transform: translateX(100%); }
+}
+
+.hero-wire-divider {
+    margin-top: clamp(-24px, -1.8vw, -8px);
+}
+
+.modal-wire-divider {
+    max-width: 100%;
+    height: 24px;
+    background-size: 96px 24px;
+    margin: -10px auto 22px;
+    opacity: 0.85;
+}
+
+.footer-wire-divider {
+    max-width: 900px;
+    opacity: 0.85;
+}
+
+/* Расписание под баннером */
+.schedule-section {
+    max-width: 720px;
+    margin: 22px auto 0;
+    padding: 0 20px;
+}
+
+.schedule-card {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(217, 24, 41, 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, rgba(22, 14, 16, 0.9) 0%, rgba(10, 6, 7, 0.92) 100%);
+    border: 1.5px solid rgba(212, 140, 106, 0.48);
+    border-radius: 16px;
+    padding: 18px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow:
+        inset 0 0 0 3px rgba(168, 16, 30, 0.3),
+        0 14px 36px rgba(0, 0, 0, 0.82);
+}
+
+.schedule-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    font-size: clamp(0.9rem, 1.4vw, 1.04rem);
+    letter-spacing: 0.4px;
+}
+
+.schedule-date {
+    font-family: 'Cinzel', serif;
+    font-weight: 800;
+    color: var(--copper-bright);
+    letter-spacing: 0.8px;
+}
+
+.schedule-sep {
+    color: var(--crimson-gloss);
+    font-weight: 800;
+}
+
+.schedule-label {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+.schedule-item-final .schedule-date {
+    color: var(--gold-glow);
+    text-shadow: 0 0 14px rgba(255, 213, 90, 0.45);
+}
+
+.schedule-item-final .schedule-label {
+    color: #fff;
+    font-weight: 800;
+}
+
+/* Таймер обратного отсчёта */
+.countdown-section {
+    max-width: 780px;
+    margin: 26px auto 12px;
+    padding: 0 20px;
+    text-align: center;
+}
+
+.countdown-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--copper-bright);
+    margin-bottom: 14px;
+    text-shadow: 0 0 14px rgba(255, 213, 90, 0.25);
+}
+
+.countdown-grid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(8px, 1.6vw, 14px);
+    flex-wrap: nowrap;
+}
+
+.countdown-unit {
+    min-width: clamp(68px, 11vw, 108px);
+    padding: clamp(12px, 1.6vw, 16px) 10px clamp(10px, 1.2vw, 12px);
+    border-radius: 14px;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(217, 24, 41, 0.22) 0%, transparent 70%),
+        linear-gradient(180deg, #170e10 0%, #090607 100%);
+    border: 1.5px solid var(--copper);
+    box-shadow:
+        inset 0 0 0 3px rgba(168, 16, 30, 0.42),
+        0 12px 28px rgba(0, 0, 0, 0.85),
+        0 0 22px rgba(217, 24, 41, 0.2);
+}
+
+.countdown-value {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.55rem, 3.2vw, 2.45rem);
+    font-weight: 900;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff 10%, var(--gold-glow) 65%, var(--copper) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 12px rgba(255, 213, 90, 0.32));
+}
+
+.countdown-label {
+    margin-top: 6px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.countdown-colon {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.3rem, 2.6vw, 2rem);
+    font-weight: 900;
+    color: var(--crimson-gloss);
+    text-shadow: 0 0 12px rgba(217, 24, 41, 0.7);
+    transform: translateY(-8px);
+}
+
+/* Пул из 5 статуэток почти на всю ширину экрана */
+.pool-section {
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: 20px 1.5vw 64px;
+    position: relative;
+}
+
+/* Мягкий отсвет сцены за пулом статуэток */
+.pool-section::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    transform: translate(-50%, -50%);
+    width: min(92vw, 1100px);
+    height: 360px;
+    background: radial-gradient(ellipse at center, rgba(217, 24, 41, 0.16) 0%, rgba(255, 213, 90, 0.06) 42%, transparent 72%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.pool-intro {
+    text-align: center;
+    margin-bottom: 18px;
+    padding: 0 16px;
+    position: relative;
+    z-index: 1;
+}
+
+.category-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: #ff4757;
+    margin-bottom: 6px;
+    text-shadow: 0 0 14px rgba(255, 71, 87, 0.45);
+}
+
+.category-kicker::before,
+.category-kicker::after {
+    content: "✦";
+    color: var(--gold-glow);
+    font-size: 0.68rem;
+    letter-spacing: 0;
+    opacity: 0.9;
+}
+
+.pool-intro h2 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(110deg, #ffffff 12%, var(--copper-bright) 40%, #fff4cc 52%, var(--copper) 82%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: goldTextShimmer 8s ease-in-out infinite;
+    filter: drop-shadow(0 4px 18px rgba(217, 24, 41, 0.25));
+}
+
+.pool-intro p {
+    color: var(--text-muted);
+    font-size: 0.94rem;
+    margin-top: 6px;
+}
+
+.rotating-pool-viewport {
+    width: 100%;
+    overflow: hidden;
+    padding: 30px 0 26px;
+    touch-action: pan-y;
+    position: relative;
+    z-index: 1;
+}
+
+.rotating-pool-track {
+    --slot-w: clamp(145px, 16.8vw, 315px);
+    --slot-step: clamp(158px, 18.6vw, 348px);
+    position: relative;
+    width: 100%;
+    height: calc(var(--slot-w) * 1.25 * 1.12 + 110px);
+    min-height: 310px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Отражение света на «полу» под центральной статуэткой */
+.rotating-pool-track::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: calc(var(--slot-w) * 1.55);
+    height: 34px;
+    background: radial-gradient(ellipse at center, rgba(255, 213, 90, 0.28) 0%, rgba(217, 24, 41, 0.18) 45%, transparent 75%);
+    filter: blur(8px);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Отключение анимации в момент незаметной переиндексации слотов */
+.rotating-pool-track.no-transition .statuette-slot,
+.rotating-pool-track.no-transition .statuette-pedestal-box,
+.rotating-pool-track.no-transition .statuette-nomination-title {
+    transition: none !important;
+}
+
+/* Базовый слот статуэтки */
+.statuette-slot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--slot-w);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    will-change: transform, opacity, filter;
+    transform:
+        translate(-50%, -50%)
+        translateX(calc(var(--offset, 0) * var(--slot-step)))
+        translateY(var(--slot-y, 0px))
+        scale(var(--slot-scale, 1));
+    transition:
+        transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.46s ease,
+        filter 0.46s ease;
+}
+
+/* Скрытые буферные слоты за пределами видимой пятёрки */
+.statuette-slot.pos-hidden {
+    --slot-scale: 0.78;
+    --slot-y: 14px;
+    opacity: 0;
+    filter: brightness(0.45) saturate(0.7);
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* 2 крайние статуэтки (-2 и +2) */
+.statuette-slot.pos-edge {
+    --slot-scale: 0.88;
+    --slot-y: 6px;
+    opacity: 0.56;
+    filter: brightness(0.62) saturate(0.82);
+    z-index: 1;
+}
+
+.statuette-slot.pos-edge:hover {
+    opacity: 0.86;
+    filter: brightness(0.86);
+}
+
+/* Ближние к центру (-1 и +1) */
+.statuette-slot.pos-inner {
+    --slot-scale: 0.96;
+    --slot-y: 0px;
+    opacity: 0.92;
+    filter: brightness(0.92);
+    z-index: 2;
+}
+
+.statuette-slot.pos-inner:hover {
+    --slot-scale: 1.0;
+    --slot-y: -8px;
+    opacity: 1;
+    filter: brightness(1.04);
+}
+
+/* Центральная статуэтка (0) */
+.statuette-slot.pos-center {
+    --slot-scale: 1.09;
+    --slot-y: -10px;
+    opacity: 1;
+    filter: brightness(1.06);
+    z-index: 4;
+}
+
+.statuette-slot.pos-center:hover {
+    --slot-scale: 1.12;
+    --slot-y: -16px;
+}
+
+/* Ореол за центральной статуэткой */
+.statuette-slot.pos-center::before {
+    content: "";
+    position: absolute;
+    top: 42%;
+    left: 50%;
+    width: 126%;
+    height: 92%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(217, 24, 41, 0.36) 0%, rgba(255, 213, 90, 0.16) 38%, transparent 70%);
+    filter: blur(22px);
+    pointer-events: none;
+    z-index: -1;
+    animation: centerAuraPulse 4.5s ease-in-out infinite;
+}
+
+@keyframes centerAuraPulse {
+    0%, 100% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scale(0.96);
+    }
+    50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.06);
+    }
+}
+
+.statuette-pedestal-box {
+    --glint-x: -999px;
+    --glint-y: -999px;
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(217, 24, 41, 0.24) 0%, transparent 65%),
+        linear-gradient(180deg, #160e10 0%, #080506 100%);
+    border: 2px solid var(--copper);
+    box-shadow:
+        inset 0 0 0 4px var(--crimson),
+        inset 0 0 0 5.5px rgba(247, 199, 174, 0.72),
+        0 16px 34px rgba(0, 0, 0, 0.88);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition: border-color 0.46s ease, box-shadow 0.46s ease, transform 0.22s ease-out;
+}
+
+/* Интерактивный золотой блик от курсора на статуэтке (в точных px) */
+.statuette-pedestal-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    background: radial-gradient(
+        150px circle at var(--glint-x) var(--glint-y),
+        rgba(255, 218, 102, 0.34) 0%,
+        rgba(218, 165, 32, 0.14) 42%,
+        transparent 100%
+    );
+    transition: opacity 0.24s ease;
+}
+
+.statuette-slot:hover .statuette-pedestal-box::before {
+    opacity: 1;
+}
+
+/* Периодический диагональный золотой отблеск на центральной статуэтке */
+.statuette-slot.pos-center .statuette-pedestal-box::after {
+    content: "";
+    position: absolute;
+    top: -20%;
+    left: -135%;
+    width: 65%;
+    height: 150%;
+    pointer-events: none;
+    z-index: 3;
+    background: linear-gradient(
+        105deg,
+        transparent 10%,
+        rgba(255, 213, 90, 0.2) 38%,
+        rgba(255, 240, 178, 0.46) 50%,
+        rgba(255, 213, 90, 0.2) 62%,
+        transparent 90%
+    );
+    transform: skewX(-20deg);
+    animation: trophyGlintSweep 5.6s ease-in-out infinite;
+}
+
+@keyframes trophyGlintSweep {
+    0%, 62% { left: -135%; }
+    86%, 100% { left: 165%; }
+}
+
+.statuette-slot.pos-center .statuette-pedestal-box {
+    border-color: var(--copper-bright);
+    box-shadow:
+        inset 0 0 0 5px var(--crimson-gloss),
+        inset 0 0 0 6.5px var(--copper-bright),
+        0 0 42px rgba(217, 24, 41, 0.5),
+        0 24px 48px rgba(0, 0, 0, 0.96);
+}
+
+.statuette-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.statuette-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    text-align: center;
+}
+
+.statuette-crown {
+    font-size: 3rem;
+    color: var(--copper-bright);
+    filter: drop-shadow(0 0 14px rgba(217, 24, 41, 0.75));
+}
+
+.statuette-plaque {
+    font-family: 'Cinzel', serif;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--copper-bright);
+    border: 1px solid rgba(247, 199, 174, 0.45);
+    background: rgba(5, 4, 5, 0.8);
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+.statuette-vote-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: linear-gradient(135deg, #ff2a3c, var(--crimson-gloss));
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    border: 1px solid var(--copper-bright);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75), 0 0 14px rgba(255, 42, 60, 0.55);
+    z-index: 4;
+}
+
+.statuette-caption-below {
+    margin-top: 16px;
+    text-align: center;
+    width: 100%;
+    padding: 0 6px;
+}
+
+.statuette-nomination-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(0.84rem, 1.05vw, 1.18rem);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: var(--copper-bright);
+    line-height: 1.25;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    transition: color 0.35s ease, text-shadow 0.35s ease;
+}
+
+.statuette-slot.pos-center .statuette-nomination-title {
+    color: #fff;
+    text-shadow: 0 0 16px rgba(255, 213, 90, 0.48), 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+/* Стрелочки под пулом */
+.pool-controls-below {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    margin-top: 6px;
+    position: relative;
+    z-index: 1;
+}
+
+.pool-nav-btn {
+    cursor: pointer;
+    width: 50px;
+    height: 50px;
+    font-size: 1.75rem;
+    line-height: 1;
+    font-weight: 800;
+    color: var(--copper-bright);
+    background: linear-gradient(180deg, #1b1113 0%, #0b0708 100%);
+    border: 2px solid var(--copper);
+    border-radius: 10px;
+    transition: all 0.22s ease;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+        inset 0 0 0 2px rgba(217, 24, 41, 0.45),
+        0 8px 20px rgba(0, 0, 0, 0.8);
+}
+
+.pool-nav-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(125deg, rgba(255, 213, 90, 0.28) 0%, transparent 55%);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+}
+
+.pool-nav-btn:hover::after {
+    opacity: 1;
+}
+
+.pool-nav-btn:hover {
+    border-color: var(--copper-bright);
+    background: linear-gradient(180deg, var(--crimson-gloss), var(--crimson-deep));
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow:
+        inset 0 0 0 2px rgba(255, 213, 90, 0.45),
+        0 0 24px rgba(217, 24, 41, 0.55),
+        0 10px 24px rgba(0, 0, 0, 0.85);
+}
+
+.pool-nav-btn:active {
+    transform: scale(0.95);
+}
+
+/* Кнопка «Предложить номинацию» под пулом */
+.suggest-nomination-cta {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+    position: relative;
+    z-index: 1;
+}
+
+.suggest-nomination-cta .btn-copper {
+    padding: 13px 28px;
+    font-size: 0.82rem;
+    letter-spacing: 1.5px;
+}
+
+/* Список полей кандидатур в модалке предложения номинации */
+.candidates-inputs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.candidate-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.candidate-input-row input {
+    flex: 1;
+}
+
+.remove-candidate-btn {
+    width: 36px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    border: 1px solid rgba(217, 24, 41, 0.65);
+    background: rgba(168, 16, 30, 0.2);
+    color: #ff9aa3;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.remove-candidate-btn:hover {
+    background: var(--crimson-gloss);
+    color: #fff;
+}
+
+.add-candidate-row-btn {
+    width: 100%;
+    padding: 9px 14px;
+    font-size: 0.72rem;
+}
+
+/* Сетка предложенных номинаций в кабинете админа */
+.nom-suggestions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 20px;
+    margin-top: 24px;
+}
+
+.nom-suggestion-card {
+    background: linear-gradient(180deg, #140d0f 0%, #0a0607 100%);
+    border: 1.5px solid var(--copper);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: inset 0 0 0 3px rgba(168, 16, 30, 0.28), 0 12px 26px rgba(0, 0, 0, 0.78);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.nom-suggestion-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.8px;
+}
+
+.nom-suggestion-candidates {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(5, 4, 5, 0.72);
+    border: 1px solid rgba(212, 140, 106, 0.22);
+    font-size: 0.86rem;
+    color: var(--text-main);
+}
+
+.nom-suggestion-candidates li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.nom-suggestion-candidates li::before {
+    content: "✦";
+    color: var(--gold-glow);
+    font-size: 0.7rem;
+}
+
+/* Статистика голосов для Admin */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px;
+    margin-top: 26px;
+}
+
+.stats-nomination-card {
+    background: linear-gradient(180deg, #140d0f 0%, #0a0607 100%);
+    border: 1.5px solid rgba(212, 140, 106, 0.42);
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    box-shadow: inset 0 0 0 3px rgba(168, 16, 30, 0.25), 0 12px 28px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.stats-nom-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(247, 199, 174, 0.18);
+}
+
+.stats-nom-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--copper-bright);
+    letter-spacing: 0.8px;
+}
+
+.stats-nom-total {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.stats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.stats-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.stats-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 0.86rem;
+}
+
+.stats-cand-name {
+    font-weight: 700;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stats-row.is-leader .stats-cand-name {
+    color: var(--gold-glow);
+}
+
+.stats-cand-count {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--copper-bright);
+    white-space: nowrap;
+}
+
+.stats-row.is-leader .stats-cand-count {
+    color: #fff;
+}
+
+.stats-bar-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.stats-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--crimson) 0%, var(--copper) 100%);
+    transition: width 0.4s ease;
+}
+
+.stats-row.is-leader .stats-bar-fill {
+    background: linear-gradient(90deg, var(--crimson-gloss) 0%, var(--gold-glow) 100%);
+    box-shadow: 0 0 12px rgba(255, 213, 90, 0.45);
+}
+
+.stats-empty {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* Стилизованное окно номинации */
+.nomination-modal-box {
+    max-width: 960px !important;
+    width: 95% !important;
+    padding: 34px 28px 36px !important;
+    border: 2.5px solid var(--copper-bright) !important;
+    box-shadow:
+        inset 0 0 0 5px var(--crimson),
+        inset 0 0 0 6.5px rgba(247, 199, 174, 0.75),
+        0 0 65px rgba(217, 24, 41, 0.4),
+        0 28px 75px rgba(0, 0, 0, 0.96) !important;
+    animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalPop {
+    from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-nom-header {
+    padding-bottom: 18px !important;
+    margin-bottom: 14px !important;
+    border-bottom: none !important;
+}
+
+/* Админ-секция и общие контейнеры */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+}
+
+.nomination-stage {
+    position: relative;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(217, 24, 41, 0.18) 0%, transparent 62%),
+        linear-gradient(180deg, #150e10 0%, #090607 100%);
+    border-radius: 20px;
+    padding: 32px 28px;
+    border: 2px solid var(--copper);
+    box-shadow:
+        inset 0 0 0 5px var(--crimson),
+        inset 0 0 0 6.5px var(--copper-bright),
+        0 22px 55px rgba(0, 0, 0, 0.9);
+}
+
+.nomination-header.centered-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.nomination-title-wrap {
+    max-width: 720px;
+}
+
+.nomination-title-wrap h2 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.45rem, 3vw, 2.15rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #ffffff 0%, var(--copper-bright) 75%, var(--copper) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nomination-title-wrap p {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    margin-top: 6px;
+}
+
+.badge-count {
+    display: inline-block;
+    background: var(--crimson-gloss);
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.85rem;
+    padding: 3px 11px;
+    border-radius: 999px;
+    margin-left: 8px;
+    vertical-align: middle;
+    box-shadow: 0 0 14px rgba(217, 24, 41, 0.6);
+}
+
+.suggestion-meta {
+    font-size: 0.74rem;
+    color: var(--copper-bright);
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.admin-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* Сетка квадратных карточек номинантов и квадрата добавления */
+.nominees-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+}
+
+.nominee-card {
+    --glint-x: -999px;
+    --glint-y: -999px;
+    background: #0b0708;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    border: 2px solid var(--copper);
+    box-shadow:
+        inset 0 0 0 4px var(--crimson),
+        inset 0 0 0 5.5px rgba(247, 199, 174, 0.75),
+        0 14px 28px rgba(0, 0, 0, 0.85);
+}
+
+/* Золотой блик по карточке номинанта при наведении (в точных px) */
+.nominee-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0;
+    background: radial-gradient(
+        140px circle at var(--glint-x) var(--glint-y),
+        rgba(255, 215, 90, 0.28) 0%,
+        rgba(218, 165, 32, 0.1) 45%,
+        transparent 100%
+    );
+    transition: opacity 0.22s ease;
+}
+
+.nominee-card:hover::after {
+    opacity: 1;
+}
+
+.nominee-card.selectable-card {
+    cursor: pointer;
+    user-select: none;
+}
+
+.nominee-card.selectable-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--copper-bright);
+    box-shadow:
+        inset 0 0 0 4px var(--crimson-gloss),
+        inset 0 0 0 5.5px var(--copper-bright),
+        0 18px 34px rgba(0, 0, 0, 0.9),
+        0 0 26px rgba(217, 24, 41, 0.32);
+}
+
+.nominee-card.admin-view-card {
+    cursor: default;
+}
+
+.nominee-card.voted {
+    border-color: var(--copper-bright);
+    box-shadow:
+        inset 0 0 0 5px var(--crimson-gloss),
+        inset 0 0 0 6.5px var(--copper-bright),
+        0 0 34px rgba(230, 28, 46, 0.6);
+}
+
+.add-variant-square-card {
+    cursor: pointer;
+    user-select: none;
+    background:
+        radial-gradient(circle at 50% 45%, rgba(217, 24, 41, 0.22) 0%, transparent 68%),
+        linear-gradient(180deg, #180e10 0%, #090607 100%);
+}
+
+.add-variant-square-card:hover {
+    transform: translateY(-5px);
+    border-color: var(--copper-bright);
+    box-shadow:
+        inset 0 0 0 4px var(--crimson-gloss),
+        inset 0 0 0 5.5px var(--copper-bright),
+        0 0 28px rgba(255, 213, 90, 0.25);
+}
+
+.add-square-inner {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 18px;
+    text-align: center;
+}
+
+.add-plus-emblem {
+    width: 60px;
+    height: 60px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--copper-bright);
+    background: linear-gradient(180deg, rgba(217, 24, 41, 0.32), rgba(14, 9, 10, 0.9));
+    border: 1.5px solid var(--copper-bright);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.add-variant-square-card:hover .add-plus-emblem {
+    transform: scale(1.08) rotate(90deg);
+    box-shadow: 0 0 22px rgba(217, 24, 41, 0.55);
+}
+
+.add-square-label {
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--copper-bright);
+    line-height: 1.3;
+}
+
+.voted-ribbon {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: linear-gradient(135deg, #ff2a3c, var(--crimson-gloss));
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--copper-bright);
+    letter-spacing: 1.2px;
+    z-index: 4;
+    box-shadow: 0 0 16px rgba(255, 42, 60, 0.65);
+}
+
+/* Кнопки управления карточкой для Admin (редактировать + удалить) */
+.admin-card-controls {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    gap: 6px;
+    z-index: 6;
+}
+
+.edit-nominee-btn,
+.delete-nominee-btn {
+    background: rgba(5, 4, 5, 0.9);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-weight: 800;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+.edit-nominee-btn {
+    color: var(--gold-glow);
+    border: 1px solid var(--copper-bright);
+}
+
+.edit-nominee-btn:hover {
+    background: linear-gradient(180deg, var(--copper-bright), var(--copper));
+    color: #090605;
+    box-shadow: 0 0 14px rgba(255, 213, 90, 0.5);
+}
+
+.delete-nominee-btn {
+    color: #ff7b87;
+    border: 1px solid var(--crimson-gloss);
+}
+
+.delete-nominee-btn:hover {
+    background: var(--crimson-gloss);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(217, 24, 41, 0.6);
+}
+
+.square-photo-box {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    position: relative;
+    overflow: hidden;
+    background: #070506;
+}
+
+.nominee-img, .nominee-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nominee-card.selectable-card:hover .nominee-img {
+    transform: scale(1.04);
+}
+
+/* Кнопка открытия видео-номинанта */
+.video-play-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -56%);
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--copper-bright);
+    background: rgba(8, 5, 6, 0.84);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.85), 0 0 22px rgba(217, 24, 41, 0.48);
+    transition: transform 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
+}
+
+.video-play-icon {
+    color: var(--gold-glow);
+    font-size: 0.92rem;
+    line-height: 1;
+}
+
+.video-play-btn:hover {
+    transform: translate(-50%, -56%) scale(1.07);
+    background: linear-gradient(135deg, var(--crimson-gloss), var(--crimson-deep));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.92), 0 0 28px rgba(255, 213, 90, 0.45);
+}
+
+.nominee-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(230, 28, 46, 0.28) 0%, transparent 65%),
+        linear-gradient(180deg, #1c1012 0%, #090607 100%);
+    font-family: 'Cinzel', serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: var(--copper-bright);
+}
+
+.nominee-placeholder span {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.66rem;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+}
+
+.photo-caption-overlay {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 34px 12px 12px;
+    background: linear-gradient(
+        to top,
+        rgba(5, 4, 5, 0.95) 0%,
+        rgba(10, 6, 7, 0.74) 58%,
+        rgba(10, 6, 7, 0) 100%
+    );
+    z-index: 4;
+    pointer-events: none;
+    text-align: center;
+}
+
+.nominee-name {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 0.4px;
+    line-height: 1.25;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+}
+
+.nominee-name-link {
+    color: inherit;
+    text-decoration: none;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border-bottom: 1px dashed rgba(255, 213, 90, 0.55);
+    transition: color 0.2s ease, border-color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.nominee-name-link:hover {
+    color: var(--gold-glow);
+    border-bottom-color: var(--gold-glow);
+    text-shadow: 0 0 14px rgba(255, 213, 90, 0.65);
+}
+
+.nominee-link-arrow {
+    font-size: 0.78em;
+    color: var(--gold-glow);
+    line-height: 1;
+}
+
+.nominee-subtitle {
+    margin-top: 4px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--copper-bright);
+    opacity: 0.88;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.nominee-card.voted .nominee-name {
+    color: var(--copper-bright);
+}
+
+.suggestion-info-bar {
+    padding: 10px 12px 12px;
+    background: #120c0d;
+    border-top: 1px solid rgba(212, 140, 106, 0.28);
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 34px 20px;
+    border: 1px dashed rgba(212, 140, 106, 0.38);
+    border-radius: 12px;
+    color: var(--text-muted);
+    background: rgba(10, 7, 8, 0.65);
+}
+
+/* Модальные окна */
+.modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-backdrop.active {
+    display: flex;
+}
+
+#addNomineeModal,
+#suggestNominationModal {
+    z-index: 1100;
+}
+
+#videoPreviewModal {
+    z-index: 1200;
+}
+
+.modal-box {
+    background:
+        radial-gradient(circle at 50% 0%, rgba(217, 24, 41, 0.16) 0%, transparent 55%),
+        linear-gradient(180deg, #191012 0%, #0d090a 100%);
+    border: 2px solid var(--copper-bright);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 440px;
+    padding: 32px;
+    position: relative;
+    box-shadow: 0 0 50px rgba(230, 28, 46, 0.35), 0 24px 60px rgba(0, 0, 0, 0.95);
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+/* Модальное окно видеоплеера */
+.video-modal-box {
+    max-width: 860px;
+    width: 95%;
+    padding: 26px 24px 24px;
+    text-align: center;
+}
+
+.video-modal-header {
+    margin-bottom: 14px;
+}
+
+.video-modal-header .modal-hint {
+    margin-bottom: 0;
+}
+
+.video-player-frame {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    border: 1.5px solid rgba(247, 199, 174, 0.45);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9);
+}
+
+.video-modal-player {
+    width: 100%;
+    max-height: 70vh;
+    display: block;
+    background: #000;
+}
+
+.modal-close {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.8rem;
+    cursor: pointer;
+    z-index: 5;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.modal-close:hover {
+    color: var(--copper-bright);
+    transform: rotate(90deg);
+}
+
+.modal-crown {
+    text-align: center;
+    font-size: 2rem;
+    color: var(--crimson-gloss);
+    margin-bottom: 6px;
+    filter: drop-shadow(0 0 12px rgba(230, 28, 46, 0.75));
+}
+
+.modal-box h2 {
+    font-family: 'Cinzel', serif;
+    text-align: center;
+    color: var(--copper-bright);
+    margin-bottom: 8px;
+    font-size: 1.45rem;
+}
+
+.modal-hint {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 22px;
+}
+
+.input-group {
+    margin-bottom: 14px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--copper-bright);
+    margin-bottom: 6px;
+    font-weight: 700;
+}
+
+.input-group input[type="text"],
+.input-group input[type="password"],
+.input-group input[type="url"] {
+    width: 100%;
+    padding: 11px 14px;
+    background: #070506;
+    border: 1px solid rgba(212, 140, 106, 0.35);
+    border-radius: 6px;
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.94rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.file-input {
+    width: 100%;
+    padding: 9px;
+    background: #070506;
+    border: 1px dashed var(--copper);
+    border-radius: 6px;
+    color: var(--copper-bright);
+    font-size: 0.84rem;
+    cursor: pointer;
+}
+
+.or-divider {
+    text-align: center;
+    font-size: 0.7rem;
+    letter-spacing: 2.2px;
+    color: var(--text-muted);
+    margin: 14px 0;
+    font-weight: 700;
+}
+
+.upload-status {
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--copper-bright);
+    margin-bottom: 10px;
+}
+
+.input-group input:focus {
+    outline: none;
+    border-color: var(--crimson-gloss);
+    box-shadow: 0 0 14px rgba(217, 24, 41, 0.28);
+}
+
+.auth-error {
+    color: #ff6b78;
+    font-size: 0.84rem;
+    margin-bottom: 12px;
+    text-align: center;
+}
+
+.auth-switch {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.link-btn {
+    background: none;
+    border: none;
+    color: var(--copper-bright);
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 700;
+    margin-left: 4px;
+}
+
+.footer {
+    text-align: center;
+    padding: 20px 20px 60px;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+}
+
+.footer p {
+    margin-top: 18px;
+    text-shadow: 0 0 18px rgba(255, 213, 90, 0.2);
+}
+
+.loader {
+    text-align: center;
+    color: var(--copper-bright);
+    font-family: 'Cinzel', serif;
+    font-size: 1.2rem;
+    padding: 40px;
+}
+
+@media (max-width: 900px) {
+    .brand-full {
+        display: none;
+    }
+    .rotating-pool-track {
+        --slot-w: clamp(130px, 17.5vw, 170px);
+        --slot-step: clamp(142px, 19vw, 185px);
+    }
+}
+
+@media (max-width: 680px) {
+    .top-bar {
+        padding: 12px 16px;
+    }
+    .hero-composition {
+        --logo-height: 105%;
+        --logo-top: 45%;
+        --text-height: 24%;
+        --text-bottom: 3%;
+    }
+    .schedule-card {
+        padding: 14px 16px;
+    }
+    .countdown-grid {
+        gap: 6px;
+    }
+    .countdown-unit {
+        min-width: 64px;
+        padding: 10px 6px 8px;
+    }
+    .rotating-pool-track {
+        --slot-w: clamp(165px, 46vw, 220px);
+        --slot-step: clamp(178px, 50vw, 240px);
+    }
+    .statuette-nomination-title {
+        font-size: 0.92rem;
+    }
+    .nominees-grid {
+        grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+        gap: 14px;
+    }
+    .stats-grid,
+    .nom-suggestions-grid {
+        grid-template-columns: 1fr;
+    }
+    .video-modal-box {
+        padding: 22px 14px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stage-spotlight,
+    .brand-mini,
+    .crown-icon,
+    .hero-logo-aura,
+    .hero-logo-wrap,
+    .hero-logo-shimmer::before,
+    .hero-text-shimmer::before,
+    .barbed-divider::after,
+    .pool-intro h2,
+    .statuette-slot.pos-center::before,
+    .statuette-slot.pos-center .statuette-pedestal-box::after {
+        animation: none !important;
+    }
+    .ambient-sparks-canvas {
+        display: none;
+    }
+}
