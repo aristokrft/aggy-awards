@@ -36,7 +36,7 @@ body {
     position: relative;
 }
 
-/* Живой сценический свет + точный золотой отблеск под курсором */
+/* Оптимизированный сценический свет + точный золотой отблеск под курсором */
 .stage-spotlight {
     position: fixed;
     inset: 0;
@@ -47,18 +47,6 @@ body {
         radial-gradient(ellipse 65% 42% at 50% 0%, rgba(230, 28, 46, 0.24) 0%, transparent 72%),
         radial-gradient(circle at 15% 55%, rgba(212, 140, 106, 0.09) 0%, transparent 50%),
         radial-gradient(circle at 85% 65%, rgba(168, 16, 30, 0.16) 0%, transparent 55%);
-    animation: stageBreathing 9s ease-in-out infinite alternate;
-}
-
-@keyframes stageBreathing {
-    0% {
-        opacity: 0.88;
-        filter: brightness(0.96);
-    }
-    100% {
-        opacity: 1;
-        filter: brightness(1.08);
-    }
 }
 
 /* Холст с плавающими искрами */
@@ -86,8 +74,8 @@ header, section, nav, main, footer {
     justify-content: space-between;
     align-items: center;
     padding: 13px 32px;
-    background: rgba(5, 4, 5, 0.86);
-    backdrop-filter: blur(14px);
+    background: rgba(5, 4, 5, 0.9);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid rgba(212, 140, 106, 0.3);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
 }
@@ -138,18 +126,6 @@ header, section, nav, main, footer {
     color: var(--crimson-gloss);
     font-size: 1.35rem;
     filter: drop-shadow(0 0 10px rgba(230, 28, 46, 0.85));
-    animation: crownGlow 3.6s ease-in-out infinite;
-}
-
-@keyframes crownGlow {
-    0%, 100% {
-        filter: drop-shadow(0 0 8px rgba(230, 28, 46, 0.75));
-        transform: scale(1);
-    }
-    50% {
-        filter: drop-shadow(0 0 16px rgba(255, 71, 87, 1)) drop-shadow(0 0 6px rgba(255, 213, 90, 0.7));
-        transform: scale(1.06);
-    }
 }
 
 .auth-controls {
@@ -185,7 +161,7 @@ header, section, nav, main, footer {
     text-transform: uppercase;
     padding: 11px 22px;
     border-radius: 6px;
-    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
     position: relative;
     overflow: hidden;
 }
@@ -349,34 +325,23 @@ header, section, nav, main, footer {
     pointer-events: none;
 }
 
+/* Облегчённый ореол без тяжёлого blur() */
 .hero-logo-aura {
     position: absolute;
     top: var(--logo-top);
     left: 50%;
     transform: translate(-50%, -50%);
-    width: clamp(420px, 54vw, 960px);
-    height: 82%;
+    width: clamp(460px, 60vw, 1080px);
+    height: 92%;
     border-radius: 50%;
     background: radial-gradient(
         ellipse at center,
-        rgba(255, 213, 90, 0.28) 0%,
-        rgba(217, 24, 41, 0.28) 42%,
-        transparent 72%
+        rgba(255, 213, 90, 0.24) 0%,
+        rgba(217, 24, 41, 0.22) 34%,
+        rgba(217, 24, 41, 0.06) 58%,
+        transparent 75%
     );
-    filter: blur(42px);
     pointer-events: none;
-    animation: logoAuraPulse 5s ease-in-out infinite alternate;
-}
-
-@keyframes logoAuraPulse {
-    0% {
-        opacity: 0.68;
-        transform: translate(-50%, -50%) scale(0.95);
-    }
-    100% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.08);
-    }
 }
 
 /* Слой 2: Главный логотип увеличен в 2 раза и отцентрирован */
@@ -400,9 +365,8 @@ header, section, nav, main, footer {
     transform: perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
     transition: transform 0.24s ease-out;
     animation: logoFloat 6.5s ease-in-out infinite;
-    filter:
-        drop-shadow(0 18px 38px rgba(0, 0, 0, 0.94))
-        drop-shadow(0 0 32px rgba(255, 213, 90, 0.32));
+    will-change: translate, transform;
+    filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.9));
 }
 
 @keyframes logoFloat {
@@ -451,6 +415,7 @@ header, section, nav, main, footer {
     );
     transform: translateX(-115%);
     animation: logoGoldSweep 5.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform;
 }
 
 /* Точный локальный золотой блик строго под курсором (радиус в px) */
@@ -488,9 +453,7 @@ header, section, nav, main, footer {
     align-items: center;
     justify-content: center;
     pointer-events: auto;
-    filter:
-        drop-shadow(0 12px 26px rgba(0, 0, 0, 0.96))
-        drop-shadow(0 0 20px rgba(255, 213, 90, 0.25));
+    filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.94));
 }
 
 .hero-text-img {
@@ -534,6 +497,7 @@ header, section, nav, main, footer {
     );
     transform: translateX(-115%);
     animation: logoGoldSweep 5.4s cubic-bezier(0.22, 1, 0.36, 1) 0.45s infinite;
+    will-change: transform;
 }
 
 .hero-text-shimmer::after {
@@ -572,7 +536,7 @@ header, section, nav, main, footer {
     background-repeat: repeat-x;
     background-position: center;
     background-size: 120px 30px;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 8px rgba(255, 213, 90, 0.22));
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
     -webkit-mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
     mask-image: linear-gradient(to right, transparent 0%, black 12%, black 88%, transparent 100%);
 }
@@ -615,12 +579,15 @@ header, section, nav, main, footer {
     opacity: 0.85;
 }
 
-/* Плашка с количеством проголосовавших под баннером (только для Admin) */
+/* Плашка с количеством проголосовавших и кнопкой закрытия голосования (только для Admin) */
 .admin-voters-banner {
-    max-width: 720px;
+    max-width: 780px;
     margin: 18px auto 0;
     padding: 0 20px;
     justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .admin-voters-pill {
@@ -639,7 +606,6 @@ header, section, nav, main, footer {
 .admin-voters-crown {
     color: var(--gold-glow);
     font-size: 1.05rem;
-    filter: drop-shadow(0 0 8px rgba(255, 213, 90, 0.55));
 }
 
 .admin-voters-text {
@@ -658,6 +624,25 @@ header, section, nav, main, footer {
     background: linear-gradient(135deg, #ff2a3c, var(--crimson-gloss));
     border: 1px solid rgba(255, 213, 90, 0.65);
     box-shadow: 0 0 14px rgba(230, 28, 46, 0.55);
+}
+
+.admin-voting-toggle-btn {
+    border-radius: 999px;
+    padding: 11px 22px;
+}
+
+.voting-closed-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(217, 24, 41, 0.25);
+    border: 1px solid var(--crimson-gloss);
+    color: #ff9aa3;
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
 }
 
 /* Расписание под баннером */
@@ -770,7 +755,6 @@ header, section, nav, main, footer {
     background: linear-gradient(180deg, #ffffff 10%, var(--gold-glow) 65%, var(--copper) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 12px rgba(255, 213, 90, 0.32));
 }
 
 .countdown-label {
@@ -854,7 +838,6 @@ header, section, nav, main, footer {
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     animation: goldTextShimmer 8s ease-in-out infinite;
-    filter: drop-shadow(0 4px 18px rgba(217, 24, 41, 0.25));
 }
 
 .pool-intro p {
@@ -894,7 +877,6 @@ header, section, nav, main, footer {
     width: calc(var(--slot-w) * 1.55);
     height: 34px;
     background: radial-gradient(ellipse at center, rgba(255, 213, 90, 0.28) 0%, rgba(217, 24, 41, 0.18) 45%, transparent 75%);
-    filter: blur(8px);
     pointer-events: none;
     z-index: 0;
 }
@@ -917,7 +899,7 @@ header, section, nav, main, footer {
     align-items: center;
     cursor: pointer;
     user-select: none;
-    will-change: transform, opacity, filter;
+    will-change: transform, opacity;
     transform:
         translate(-50%, -50%)
         translateX(calc(var(--offset, 0) * var(--slot-step)))
@@ -983,31 +965,18 @@ header, section, nav, main, footer {
     --slot-y: -16px;
 }
 
-/* Ореол за центральной статуэткой */
+/* Ореол за центральной статуэткой (без тяжёлого blur-фильтра) */
 .statuette-slot.pos-center::before {
     content: "";
     position: absolute;
     top: 42%;
     left: 50%;
-    width: 126%;
-    height: 92%;
+    width: 145%;
+    height: 108%;
     transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(217, 24, 41, 0.36) 0%, rgba(255, 213, 90, 0.16) 38%, transparent 70%);
-    filter: blur(22px);
+    background: radial-gradient(circle, rgba(217, 24, 41, 0.34) 0%, rgba(255, 213, 90, 0.14) 36%, transparent 70%);
     pointer-events: none;
     z-index: -1;
-    animation: centerAuraPulse 4.5s ease-in-out infinite;
-}
-
-@keyframes centerAuraPulse {
-    0%, 100% {
-        opacity: 0.72;
-        transform: translate(-50%, -50%) scale(0.96);
-    }
-    50% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1.06);
-    }
 }
 
 .statuette-pedestal-box {
@@ -1112,7 +1081,6 @@ header, section, nav, main, footer {
 .statuette-crown {
     font-size: 3rem;
     color: var(--copper-bright);
-    filter: drop-shadow(0 0 14px rgba(217, 24, 41, 0.75));
 }
 
 .statuette-plaque {
@@ -1486,6 +1454,11 @@ header, section, nav, main, footer {
     gap: 36px;
 }
 
+.admin-panel {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 400px;
+}
+
 .nomination-stage {
     position: relative;
     background:
@@ -1571,7 +1544,7 @@ header, section, nav, main, footer {
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
     position: relative;
     border: 2px solid var(--copper);
     box-shadow:
@@ -1918,7 +1891,7 @@ header, section, nav, main, footer {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.86);
-    backdrop-filter: blur(8px);
+    backdrop-filter: blur(6px);
     z-index: 1000;
     align-items: center;
     justify-content: center;
@@ -2008,7 +1981,6 @@ header, section, nav, main, footer {
     font-size: 2rem;
     color: var(--crimson-gloss);
     margin-bottom: 6px;
-    filter: drop-shadow(0 0 12px rgba(230, 28, 46, 0.75));
 }
 
 .modal-box h2 {
@@ -2115,6 +2087,8 @@ header, section, nav, main, footer {
     color: var(--text-muted);
     font-size: 0.78rem;
     letter-spacing: 2px;
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 120px;
 }
 
 .footer p {
@@ -2181,16 +2155,12 @@ header, section, nav, main, footer {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .stage-spotlight,
     .brand-mini,
-    .crown-icon,
-    .hero-logo-aura,
     .hero-logo-wrap,
     .hero-logo-shimmer::before,
     .hero-text-shimmer::before,
     .barbed-divider::after,
     .pool-intro h2,
-    .statuette-slot.pos-center::before,
     .statuette-slot.pos-center .statuette-pedestal-box::after {
         animation: none !important;
     }

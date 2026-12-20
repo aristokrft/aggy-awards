@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AGGY — Awarding of Glazed Gang of the Year</title>
+    <link rel="preconnect" href="https://nkpgicevcwabylvrxekj.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="script.js" defer></script>
 </head>
 <body>
 
@@ -29,7 +32,7 @@
     <!-- Многослойная шапка: фон (banner.jpg) + крупный логотип (logo.png) + текст (banner-text.png) -->
     <section class="hero-banner-wrap">
         <div class="banner-frame">
-            <img src="banner.jpg" alt="AGGY — Фон шапки" class="hero-banner-img" onerror="this.style.display='none'">
+            <img src="banner.jpg" alt="AGGY — Фон шапки" class="hero-banner-img" fetchpriority="high" decoding="async" onerror="this.style.display='none'">
             <div class="banner-vignette"></div>
 
             <!-- Композиция логотипа и текста поверх фона -->
@@ -42,6 +45,8 @@
                         src="logo.png"
                         alt="AGGY — Логотип премии"
                         class="hero-logo-img"
+                        fetchpriority="high"
+                        decoding="async"
                         onerror="this.closest('.hero-logo-wrap').style.display='none'">
                     <div class="hero-logo-shimmer" aria-hidden="true"></div>
                 </div>
@@ -52,6 +57,7 @@
                         src="banner-text.png"
                         alt="Awarding of Glazed Gang of the Year"
                         class="hero-text-img"
+                        decoding="async"
                         onerror="this.closest('.hero-text-wrap').style.display='none'">
                     <div class="hero-text-shimmer" aria-hidden="true"></div>
                 </div>
@@ -62,13 +68,14 @@
         <div class="barbed-divider hero-wire-divider" aria-hidden="true"></div>
     </section>
 
-    <!-- Счётчик проголосовавших (только для Admin) -->
-    <section class="admin-voters-banner" id="adminVotersBanner" style="display: none;" aria-label="Количество проголосовавших">
+    <!-- Счётчик проголосовавших и управление голосованием (только для Admin) -->
+    <section class="admin-voters-banner" id="adminVotersBanner" style="display: none;" aria-label="Управление голосованием">
         <div class="admin-voters-pill">
             <span class="admin-voters-crown">♛</span>
             <span class="admin-voters-text">Уже проголосовало участников:</span>
             <span class="admin-voters-count" id="adminVotersCount">0</span>
         </div>
+        <button type="button" class="btn-crimson admin-voting-toggle-btn" id="toggleVotingBtn">🔒 Закрыть голосование</button>
     </section>
 
     <!-- Расписание премии -->
@@ -313,6 +320,5 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
 </body>
 </html>

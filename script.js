@@ -37,6 +37,7 @@ const DEFAULT_STATUETTE_FILE = 'statuette.jpg';
 
 // Дата окончания голосования (24 декабря 2026, 00:00 по МСК)
 const VOTING_DEADLINE_ISO = '2026-12-24T00:00:00+03:00';
+const CACHE_STORAGE_KEY = 'aggy_public_cache_v1';
 
 let currentUser = null;
 let isRegisterMode = false;
@@ -48,6 +49,8 @@ let suggestedNominationsData = [];
 let activeNominationId = null;
 let poolCenterIndex = 0;
 let isPoolAnimating = false;
+let isVotingBusy = false;
+let isVotingClosed = false;
 const videoThumbnailCache = new Map();
 
 function isAdmin() {
@@ -149,6 +152,8 @@ function hydrateAsyncThumbnails(container) {
         img.src = thumbUrl;
         img.alt = altText;
         img.className = 'nominee-img';
+        img.loading = 'lazy';
+        img.decoding = 'async';
         img.addEventListener('error', () => {
             img.replaceWith(placeholder);
         });
@@ -201,6 +206,34 @@ function pluralizeRu(n, one, few, many) {
     return many;
 }
 
+// Быстрое восстановление кэша для мгновенного показа пула
+function hydrateFromCache() {
+    try {
+        const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.nominations) && parsed.nominations.length > 0) {
+            nominationsData = parsed.nominations;
+            nomineesData = Array.isArray(parsed.nominees) ? parsed.nominees : [];
+            renderStatuettePool(true);
+        }
+    } catch (_err) {
+        // Кэш недоступен — игнорируем
+    }
+}
+
+function saveToCache() {
+    try {
+        localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify({
+            nominations: nominationsData,
+            nominees: nomineesData,
+            savedAt: Date.now()
+        }));
+    } catch (_err) {
+        // Игнорируем переполнение или приватный режим
+    }
+}
+
 // Таймер обратного отсчёта до 24 декабря 2026 года
 function initVotingCountdown() {
     const daysEl = document.getElementById('cdDays');
@@ -224,7 +257,7 @@ function initVotingCountdown() {
             hoursEl.textContent = '00';
             minutesEl.textContent = '00';
             secondsEl.textContent = '00';
-            if (titleEl) titleEl.textContent = 'Голосование завершено';
+            if (titleEl && !isVotingClosed) titleEl.textContent = 'Голосование завершено';
             return false;
         }
 
@@ -256,13 +289,21 @@ function initVotingCountdown() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     initVotingCountdown();
-    initAmbientEffects();
     setupEventListeners();
+    hydrateFromCache();
+
+    // Запускаем лёгкие визуальные эффекты после первичной отрисовки
+    if ('requestIdleCallback' in window) {
+        requestIdleCallback(() => initAmbientEffects(), { timeout: 600 });
+    } else {
+        setTimeout(initAmbientEffects, 120);
+    }
+
     await checkSession();
     await loadAllData();
 });
 
-// Живые фоновые эффекты: искры + точный золотой свет под курсором + блики на логотипе и тексте баннера
+// Оптимизированные фоновые эффекты: спрайты искр + точный золотой свет под курсором
 function initAmbientEffects() {
     const heroLogoWrap = document.getElementById('heroLogoWrap');
     if (heroLogoWrap) {
@@ -277,25 +318,27 @@ function initAmbientEffects() {
     const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
-    // Точный золотой отблеск сцены под курсором в пикселях
-    let pointerRaf = null;
-    window.addEventListener('pointermove', (e) => {
-        if (pointerRaf) return;
-        const cx = e.clientX;
-        const cy = e.clientY;
-        pointerRaf = requestAnimationFrame(() => {
-            document.documentElement.style.setProperty('--cursor-x', `${cx}px`);
-            document.documentElement.style.setProperty('--cursor-y', `${cy}px`);
-            pointerRaf = null;
+    // Точный золотой отблеск сцены под курсором (только на устройствах с мышью)
+    if (window.matchMedia('(hover: hover)').matches) {
+        let pointerRaf = null;
+        window.addEventListener('pointermove', (e) => {
+            if (pointerRaf) return;
+            const cx = e.clientX;
+            const cy = e.clientY;
+            pointerRaf = requestAnimationFrame(() => {
+                document.documentElement.style.setProperty('--cursor-x', `${cx}px`);
+                document.documentElement.style.setProperty('--cursor-y', `${cy}px`);
+                pointerRaf = null;
+            });
+        }, { passive: true });
+
+        window.addEventListener('pointerleave', () => {
+            document.documentElement.style.setProperty('--cursor-x', '-999px');
+            document.documentElement.style.setProperty('--cursor-y', '-999px');
         });
-    }, { passive: true });
+    }
 
-    window.addEventListener('pointerleave', () => {
-        document.documentElement.style.setProperty('--cursor-x', '-999px');
-        document.documentElement.style.setProperty('--cursor-y', '-999px');
-    });
-
-    // Плавающие золотые и алые искры
+    // Плавающие искры с предрендеренными спрайтами (без пересоздания градиентов каждый кадр)
     const canvas = document.createElement('canvas');
     canvas.className = 'ambient-sparks-canvas';
     document.body.prepend(canvas);
@@ -304,7 +347,7 @@ function initAmbientEffects() {
 
     let width = 0;
     let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
         width = window.innerWidth;
@@ -316,7 +359,6 @@ function initAmbientEffects() {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const sparkCount = width < 768 ? 22 : 42;
     const palette = [
         'rgba(255, 213, 90, ',
         'rgba(218, 165, 32, ',
@@ -324,52 +366,84 @@ function initAmbientEffects() {
         'rgba(255, 71, 87, '
     ];
 
+    const spriteSize = 24;
+    const sprites = palette.map((color) => {
+        const off = document.createElement('canvas');
+        off.width = spriteSize;
+        off.height = spriteSize;
+        const octx = off.getContext('2d');
+        const half = spriteSize / 2;
+        const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, `${color}1)`);
+        grad.addColorStop(0.45, `${color}0.45)`);
+        grad.addColorStop(1, `${color}0)`);
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, spriteSize, spriteSize);
+        return off;
+    });
+
+    const sparkCount = width < 768 ? 16 : 30;
+
     const createSpark = (randomY = false) => ({
         x: Math.random() * width,
         y: randomY ? Math.random() * height : height + Math.random() * 60,
-        r: 0.9 + Math.random() * 2.1,
-        vy: 0.16 + Math.random() * 0.42,
-        vx: (Math.random() - 0.5) * 0.25,
+        size: 7 + Math.random() * 14,
+        vy: 0.16 + Math.random() * 0.4,
+        vx: (Math.random() - 0.5) * 0.22,
         phase: Math.random() * Math.PI * 2,
-        twinkleSpeed: 0.012 + Math.random() * 0.024,
-        baseAlpha: 0.22 + Math.random() * 0.52,
-        color: palette[Math.floor(Math.random() * palette.length)]
+        twinkleSpeed: 0.012 + Math.random() * 0.022,
+        baseAlpha: 0.22 + Math.random() * 0.5,
+        sprite: sprites[Math.floor(Math.random() * sprites.length)]
     });
 
     const sparks = Array.from({ length: sparkCount }, () => createSpark(true));
+    let rafId = null;
 
     const draw = () => {
-        if (!document.hidden) {
-            ctx.clearRect(0, 0, width, height);
-            for (const s of sparks) {
-                s.y -= s.vy;
-                s.phase += s.twinkleSpeed;
-                s.x += s.vx + Math.sin(s.phase) * 0.18;
+        ctx.clearRect(0, 0, width, height);
+        for (let i = 0; i < sparks.length; i++) {
+            const s = sparks[i];
+            s.y -= s.vy;
+            s.phase += s.twinkleSpeed;
+            s.x += s.vx + Math.sin(s.phase) * 0.16;
 
-                if (s.y < -20 || s.x < -30 || s.x > width + 30) {
-                    Object.assign(s, createSpark(false));
-                }
-
-                const alpha = s.baseAlpha * (0.45 + 0.55 * Math.sin(s.phase));
-                const glow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3.8);
-                glow.addColorStop(0, `${s.color}${alpha.toFixed(3)})`);
-                glow.addColorStop(0.45, `${s.color}${(alpha * 0.45).toFixed(3)})`);
-                glow.addColorStop(1, `${s.color}0)`);
-
-                ctx.fillStyle = glow;
-                ctx.beginPath();
-                ctx.arc(s.x, s.y, s.r * 3.8, 0, Math.PI * 2);
-                ctx.fill();
+            if (s.y < -20 || s.x < -30 || s.x > width + 30) {
+                Object.assign(s, createSpark(false));
             }
+
+            ctx.globalAlpha = s.baseAlpha * (0.45 + 0.55 * Math.sin(s.phase));
+            const half = s.size * 0.5;
+            ctx.drawImage(s.sprite, s.x - half, s.y - half, s.size, s.size);
         }
-        requestAnimationFrame(draw);
+        ctx.globalAlpha = 1;
+        rafId = requestAnimationFrame(draw);
     };
 
-    requestAnimationFrame(draw);
+    const startLoop = () => {
+        if (!rafId && !document.hidden) {
+            rafId = requestAnimationFrame(draw);
+        }
+    };
+
+    const stopLoop = () => {
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopLoop();
+        else startLoop();
+    });
+
+    startLoop();
 }
 
 // Интерактивный золотой блик в точных пикселях и лёгкий 3D-наклон при наведении
 function attachInteractiveGlint(el, withTilt = false, centerZoneOnly = false) {
+    if (!window.matchMedia('(hover: hover)').matches) return;
+
     el.addEventListener('pointermove', (e) => {
         const rect = el.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
@@ -392,7 +466,7 @@ function attachInteractiveGlint(el, withTilt = false, centerZoneOnly = false) {
             el.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
             el.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
         }
-    });
+    }, { passive: true });
 
     el.addEventListener('pointerleave', () => {
         el.style.setProperty('--glint-x', '-999px');
@@ -409,10 +483,19 @@ async function checkSession() {
     currentUser = session ? session.user : null;
     updateAuthUI();
 
-    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-        currentUser = session ? session.user : null;
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        if (event === 'INITIAL_SESSION') return;
+
+        const nextUser = session ? session.user : null;
+        const prevId = currentUser ? currentUser.id : null;
+        const nextId = nextUser ? nextUser.id : null;
+
+        currentUser = nextUser;
         updateAuthUI();
-        await loadAllData();
+
+        if (prevId !== nextId) {
+            await loadAllData();
+        }
     });
 }
 
@@ -439,35 +522,75 @@ function updateAuthUI() {
     }
 }
 
+function updateVotingStatusUI() {
+    const toggleBtn = document.getElementById('toggleVotingBtn');
+    const countdownTitle = document.getElementById('countdownTitle');
+
+    if (toggleBtn) {
+        if (isVotingClosed) {
+            toggleBtn.textContent = '🔓 Открыть голосование';
+            toggleBtn.classList.remove('btn-crimson');
+            toggleBtn.classList.add('btn-outline');
+        } else {
+            toggleBtn.textContent = '🔒 Закрыть голосование';
+            toggleBtn.classList.remove('btn-outline');
+            toggleBtn.classList.add('btn-crimson');
+        }
+    }
+
+    if (countdownTitle) {
+        countdownTitle.textContent = isVotingClosed
+            ? '🔒 Голосование закрыто'
+            : 'До конца голосования осталось';
+    }
+}
+
 async function loadAllData() {
+    const adminMode = isAdmin();
     const queries = [
-        supabaseClient.from('nominations').select('*').order('sort_order', { ascending: true }),
-        supabaseClient.from('nominees').select('*').order('created_at', { ascending: true }),
-        supabaseClient.from('votes').select('*')
+        supabaseClient.from('nominations').select('id,title,description,sort_order').order('sort_order', { ascending: true }),
+        supabaseClient.from('nominees').select('id,nomination_id,name,subtitle,image_url,media_type,created_at').order('created_at', { ascending: true }),
+        supabaseClient.from('app_settings').select('value').eq('key', 'voting_closed').maybeSingle()
     ];
 
-    if (isAdmin()) {
+    if (adminMode) {
         queries.push(
+            supabaseClient.from('votes').select('id,user_id,nomination_id,nominee_id'),
             supabaseClient.from('suggested_nominees').select('*').order('created_at', { ascending: false }),
             supabaseClient.from('suggested_nominations').select('*').order('created_at', { ascending: false })
+        );
+    } else if (currentUser) {
+        queries.push(
+            supabaseClient.from('votes').select('id,user_id,nomination_id,nominee_id').eq('user_id', currentUser.id)
         );
     }
 
     const results = await Promise.all(queries);
-    const [nomRes, candRes, voteRes, sugRes, nomSugRes] = results;
+    const nomRes = results[0];
+    const candRes = results[1];
+    const settingsRes = results[2];
+    const voteRes = results[3];
+    const sugRes = results[4];
+    const nomSugRes = results[5];
 
     if (nomRes.error) {
-        document.getElementById('poolTrack').innerHTML =
-            `<div class="empty-state">Ошибка подключения к базе: ${nomRes.error.message}</div>`;
+        if (nominationsData.length === 0) {
+            document.getElementById('poolTrack').innerHTML =
+                `<div class="empty-state">Ошибка подключения к базе: ${nomRes.error.message}</div>`;
+        }
         return;
     }
 
     nominationsData = nomRes.data || [];
     nomineesData = candRes.data || [];
-    votesData = voteRes.data || [];
-    suggestionsData = (isAdmin() && sugRes && sugRes.data) ? sugRes.data : [];
-    suggestedNominationsData = (isAdmin() && nomSugRes && !nomSugRes.error && nomSugRes.data) ? nomSugRes.data : [];
+    isVotingClosed = Boolean(settingsRes && !settingsRes.error && settingsRes.data && settingsRes.data.value);
+    votesData = (voteRes && !voteRes.error && voteRes.data) ? voteRes.data : [];
+    suggestionsData = (adminMode && sugRes && !sugRes.error && sugRes.data) ? sugRes.data : [];
+    suggestedNominationsData = (adminMode && nomSugRes && !nomSugRes.error && nomSugRes.data) ? nomSugRes.data : [];
 
+    saveToCache();
+
+    updateVotingStatusUI();
     renderAdminSuggestions();
     renderAdminNominationSuggestions();
     renderAdminStats();
@@ -485,7 +608,7 @@ function renderMediaElement(url, type, altText, subtitle = '') {
     if (isVideoPlatformUrl(url)) {
         const directThumb = getDirectVideoThumbnail(url);
         return directThumb
-            ? `<img src="${escapeHtml(directThumb)}" alt="${escapeHtml(altText)}" class="nominee-img" onerror="this.outerHTML='<div class=\\'nominee-placeholder\\'>▶<span>ВИДЕО ПО ССЫЛКЕ</span></div>'">`
+            ? `<img src="${escapeHtml(directThumb)}" alt="${escapeHtml(altText)}" class="nominee-img" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'nominee-placeholder\\'>▶<span>ВИДЕО ПО ССЫЛКЕ</span></div>'">`
             : `<div class="nominee-placeholder" data-async-thumb="${escapeHtml(url)}" data-alt="${escapeHtml(altText)}">▶<span>ВИДЕО ПО ССЫЛКЕ</span></div>`;
     }
     if (isDirectVideoUrl(url, type)) {
@@ -503,7 +626,7 @@ function renderMediaElement(url, type, altText, subtitle = '') {
             </button>
         `;
     }
-    return `<img src="${escapeHtml(url)}" alt="${escapeHtml(altText)}" class="nominee-img" onerror="this.outerHTML='<div class=\\'nominee-placeholder\\'>♛<span>AGGY</span></div>'">`;
+    return `<img src="${escapeHtml(url)}" alt="${escapeHtml(altText)}" class="nominee-img" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'nominee-placeholder\\'>♛<span>AGGY</span></div>'">`;
 }
 
 function attachVideoPreviewListeners(container) {
@@ -893,6 +1016,7 @@ function renderStatuettePool(disableTransition = false) {
                         src="${escapeHtml(statuetteSrc)}"
                         alt="${escapeHtml(nom.title)}"
                         class="statuette-img"
+                        decoding="async"
                         onerror="if (!this.dataset.fallbackDefault) { this.dataset.fallbackDefault = '1'; this.src = '${DEFAULT_STATUETTE_FILE}'; } else { this.style.display = 'none'; this.nextElementSibling.style.display = 'flex'; }">
                     <div class="statuette-fallback" style="display: none;">
                         <div class="statuette-crown">${isGrandPrix ? '♛' : '✦'}</div>
@@ -977,6 +1101,7 @@ function renderNominationModalContent(nominationId) {
     if (!nom) return;
 
     const adminMode = isAdmin();
+    const votingDisabled = adminMode || isVotingClosed;
     const isGrandPrix = isGrandPrixNomination(nom);
     const nomNominees = nomineesData.filter(n => n.nomination_id === nom.id);
     const nomVotes = votesData.filter(v => v.nomination_id === nom.id);
@@ -986,14 +1111,23 @@ function renderNominationModalContent(nominationId) {
         ? '♛ ГЛАВНЫЙ ТРОФЕЙ ЦЕРЕМОНИИ AGGY'
         : 'НОМИНАЦИЯ AGGY';
     document.getElementById('modalNominationTitle').textContent = nom.title;
-    document.getElementById('modalNominationDesc').textContent = adminMode
-        ? (nom.description ? `${nom.description} • Режим управления (голосование отключено для Admin)` : 'Режим управления (голосование отключено для Admin)')
-        : (nom.description || '');
+
+    const baseDesc = nom.description || '';
+    const descEl = document.getElementById('modalNominationDesc');
+    if (adminMode) {
+        descEl.textContent = baseDesc
+            ? `${baseDesc} • Режим управления (${isVotingClosed ? 'голосование закрыто' : 'голосование отключено для Admin'})`
+            : `Режим управления (${isVotingClosed ? 'голосование закрыто' : 'голосование отключено для Admin'})`;
+    } else if (isVotingClosed) {
+        descEl.innerHTML = `${escapeHtml(baseDesc)}<div><span class="voting-closed-badge">🔒 Голосование закрыто</span></div>`;
+    } else {
+        descEl.textContent = baseDesc;
+    }
 
     const candidateCardsHtml = nomNominees.map(cand => {
         const isVotedByMe = !adminMode && userVote && userVote.nominee_id === cand.id;
         const mediaHtml = renderMediaElement(cand.image_url, cand.media_type, cand.name, cand.subtitle);
-        const cardRoleClass = adminMode ? 'admin-view-card' : 'selectable-card';
+        const cardRoleClass = votingDisabled ? 'admin-view-card' : 'selectable-card';
 
         return `
             <div
@@ -1038,7 +1172,7 @@ function renderNominationModalContent(nominationId) {
     attachVideoPreviewListeners(grid);
     hydrateAsyncThumbnails(grid);
 
-    if (!adminMode) {
+    if (!votingDisabled) {
         grid.querySelectorAll('.selectable-card').forEach(card => {
             card.addEventListener('click', (e) => {
                 if (e.target.closest('.video-play-btn') || e.target.closest('.nominee-name-link')) return;
@@ -1085,34 +1219,65 @@ function renderNominationModalContent(nominationId) {
     });
 }
 
+// Быстрое голосование без перезагрузки всей базы
 async function handleVote(nominationId, nomineeId) {
+    if (isVotingClosed) {
+        alert('Голосование закрыто.');
+        return;
+    }
+
     if (!currentUser) {
         openModal('authModal');
         return;
     }
 
-    if (isAdmin()) {
+    if (isAdmin() || isVotingBusy) {
         return;
     }
 
-    const existingVote = votesData.find(v => v.user_id === currentUser.id && v.nomination_id === nominationId);
+    isVotingBusy = true;
 
-    if (existingVote && existingVote.nominee_id === nomineeId) {
-        const { error } = await supabaseClient.from('votes').delete().eq('id', existingVote.id);
-        if (!error) await loadAllData();
-        return;
-    }
+    try {
+        const existingVote = votesData.find(v => v.user_id === currentUser.id && v.nomination_id === nominationId);
 
-    const { error } = await supabaseClient.from('votes').upsert({
-        user_id: currentUser.id,
-        nomination_id: nominationId,
-        nominee_id: nomineeId
-    }, { onConflict: 'user_id,nomination_id' });
+        if (existingVote && existingVote.nominee_id === nomineeId) {
+            const { error } = await supabaseClient.from('votes').delete().eq('id', existingVote.id);
+            if (error) {
+                alert('Ошибка при снятии голоса: ' + error.message);
+                return;
+            }
+            votesData = votesData.filter(v => v.id !== existingVote.id);
+        } else {
+            const { data, error } = await supabaseClient
+                .from('votes')
+                .upsert({
+                    user_id: currentUser.id,
+                    nomination_id: nominationId,
+                    nominee_id: nomineeId
+                }, { onConflict: 'user_id,nomination_id' })
+                .select('id,user_id,nomination_id,nominee_id')
+                .single();
 
-    if (error) {
-        alert('Ошибка при голосовании: ' + error.message);
-    } else {
-        await loadAllData();
+            if (error) {
+                alert('Ошибка при голосовании: ' + error.message);
+                return;
+            }
+
+            if (data) {
+                votesData = votesData.filter(v => !(v.user_id === currentUser.id && v.nomination_id === nominationId));
+                votesData.push(data);
+            } else {
+                await loadAllData();
+                return;
+            }
+        }
+
+        renderStatuettePool(true);
+        if (activeNominationId) {
+            renderNominationModalContent(activeNominationId);
+        }
+    } finally {
+        isVotingBusy = false;
     }
 }
 
@@ -1165,6 +1330,39 @@ function hashCode(str) {
 }
 
 function setupEventListeners() {
+    const toggleVotingBtn = document.getElementById('toggleVotingBtn');
+    if (toggleVotingBtn) {
+        toggleVotingBtn.addEventListener('click', async () => {
+            if (!isAdmin()) return;
+
+            const nextClosed = !isVotingClosed;
+            const confirmText = nextClosed
+                ? 'Закрыть голосование? Участники больше не смогут голосовать за номинантов.'
+                : 'Снова открыть голосование для участников?';
+
+            if (!confirm(confirmText)) return;
+
+            toggleVotingBtn.disabled = true;
+            try {
+                const { error } = await supabaseClient
+                    .from('app_settings')
+                    .upsert({ key: 'voting_closed', value: nextClosed }, { onConflict: 'key' });
+
+                if (error) throw error;
+
+                isVotingClosed = nextClosed;
+                updateVotingStatusUI();
+                if (activeNominationId) {
+                    renderNominationModalContent(activeNominationId);
+                }
+            } catch (err) {
+                alert('Ошибка при изменении статуса голосования: ' + err.message);
+            } finally {
+                toggleVotingBtn.disabled = false;
+            }
+        });
+    }
+
     document.getElementById('poolPrevBtn').addEventListener('click', () => {
         shiftPool(-1);
     });
