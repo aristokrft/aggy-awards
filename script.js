@@ -14,7 +14,8 @@ const STATUETTE_FILES_BY_ID = {
     'alkash': 'statuette-alkash.jpg',
     'vodila': 'statuette-vodila.jpg',
     'ship': 'statuette-ship.jpg',
-    'style': 'statuette-style.jpg'
+    'style': 'statuette-style.jpg',
+    'charisma': 'statuette-charisma.jpg'
 };
 
 // Запасное сопоставление по названию номинации (если id в базе отличается)
@@ -28,7 +29,8 @@ const STATUETTE_FILES_BY_TITLE = {
     'алкаш года': 'statuette-alkash.jpg',
     'водила года': 'statuette-vodila.jpg',
     'шип года': 'statuette-ship.jpg',
-    'стиль года': 'statuette-style.jpg'
+    'стиль года': 'statuette-style.jpg',
+    'харизма года': 'statuette-charisma.jpg'
 };
 
 const DEFAULT_STATUETTE_FILE = 'statuette.jpg';
@@ -760,17 +762,20 @@ function appendCandidateInputRow(indexNum, removable = true) {
     list.appendChild(row);
 }
 
-// Анонимная статистика голосов по каждой номинации (только для Admin)
+// Анонимная статистика голосов по каждой номинации и верхний счётчик (только для Admin)
 function renderAdminStats() {
     const section = document.getElementById('adminStatsSection');
     const grid = document.getElementById('adminStatsGrid');
     const totalBadge = document.getElementById('totalVotesCount');
     const summaryEl = document.getElementById('adminStatsSummary');
+    const votersBanner = document.getElementById('adminVotersBanner');
+    const votersCountEl = document.getElementById('adminVotersCount');
 
     if (!section || !grid) return;
 
     if (!isAdmin()) {
         section.style.display = 'none';
+        if (votersBanner) votersBanner.style.display = 'none';
         return;
     }
 
@@ -778,6 +783,12 @@ function renderAdminStats() {
 
     const totalVotes = votesData.length;
     const uniqueVoters = new Set(votesData.map(v => v.user_id).filter(Boolean)).size;
+
+    if (votersBanner && votersCountEl) {
+        votersBanner.style.display = 'flex';
+        votersCountEl.textContent = uniqueVoters;
+    }
+
     totalBadge.textContent = totalVotes;
     summaryEl.textContent = `Всего голосов: ${totalVotes} • Проголосовавших участников: ${uniqueVoters} (анонимная сводка без отображения, кто за кого голосовал).`;
 
