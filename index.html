@@ -75,6 +75,7 @@
             <span class="admin-voters-text">Уже проголосовало участников:</span>
             <span class="admin-voters-count" id="adminVotersCount">0</span>
         </div>
+        <button type="button" class="btn-copper admin-voting-toggle-btn" id="toggleRound2Btn">⛓️ 2й раунд</button>
         <button type="button" class="btn-crimson admin-voting-toggle-btn" id="toggleVotingBtn">🔒 Закрыть голосование</button>
     </section>
 
@@ -125,6 +126,20 @@
         </div>
     </section>
 
+    <!-- Блок 2-го раунда (Суперфинал): по умолчанию виден Admin, а после активации — всем -->
+    <section class="round2-section container" id="round2Section" style="display: none;" aria-label="2-й раунд голосования">
+        <div class="nomination-stage round2-stage">
+            <div class="nomination-header centered-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker">🔥 СУПЕРФИНАЛ ПРЕМИИ AGGY</div>
+                    <h2>♛ 2-Й РАУНД ГОЛОСОВАНИЯ</h2>
+                    <p id="round2Subtitle">Решающее голосование в номинациях, где лидеры 1-го тура разделили первое место.</p>
+                </div>
+            </div>
+            <div class="round2-nominations-wrap" id="round2Container"></div>
+        </div>
+    </section>
+
     <!-- Раздел для Admin: Предложенные номинанты -->
     <section class="admin-panel container" id="adminSuggestionsSection" style="display: none;">
         <div class="nomination-stage admin-box">
@@ -155,25 +170,37 @@
 
     <!-- Пул из 5 статуэток номинаций -->
     <main class="pool-section" id="nominationsPoolSection">
-        <div class="pool-intro">
-            <div class="category-kicker">AGGY • AWARDING OF GLAZED GANG OF THE YEAR</div>
-            <h2>ПУЛ НОМИНАЦИЙ</h2>
-            <p>Листай статуэтки стрелками под пулом и нажми на нужную, чтобы открыть список номинантов</p>
+        <!-- Оверлей с цепью во время 2-го раунда -->
+        <div class="pool-chain-overlay" id="poolChainOverlay" aria-hidden="true">
+            <img
+                src="chains.png"
+                alt="Основное голосование закрыто цепью на время 2-го раунда"
+                class="pool-chain-img"
+                onerror="this.style.display='none'">
+            <div class="pool-chain-label">⛓️ ИДЁТ 2-Й РАУНД • ОСНОВНОЙ ПУЛ ЗАБЛОКИРОВАН</div>
         </div>
 
-        <div class="rotating-pool-viewport" id="poolViewport">
-            <div class="rotating-pool-track" id="poolTrack">
-                <div class="loader">Загрузка статуэток...</div>
+        <div class="pool-content-wrap">
+            <div class="pool-intro">
+                <div class="category-kicker">AGGY • AWARDING OF GLAZED GANG OF THE YEAR</div>
+                <h2>ПУЛ НОМИНАЦИЙ</h2>
+                <p>Листай статуэтки стрелками под пулом и нажми на нужную, чтобы открыть список номинантов</p>
             </div>
-        </div>
 
-        <div class="pool-controls-below">
-            <button type="button" class="pool-nav-btn" id="poolPrevBtn" title="Предыдущая номинация">‹</button>
-            <button type="button" class="pool-nav-btn" id="poolNextBtn" title="Следующая номинация">›</button>
-        </div>
+            <div class="rotating-pool-viewport" id="poolViewport">
+                <div class="rotating-pool-track" id="poolTrack">
+                    <div class="loader">Загрузка статуэток...</div>
+                </div>
+            </div>
 
-        <div class="suggest-nomination-cta">
-            <button type="button" class="btn-copper" id="openSuggestNominationBtn">✦ Предложить номинацию</button>
+            <div class="pool-controls-below">
+                <button type="button" class="pool-nav-btn" id="poolPrevBtn" title="Предыдущая номинация">‹</button>
+                <button type="button" class="pool-nav-btn" id="poolNextBtn" title="Следующая номинация">›</button>
+            </div>
+
+            <div class="suggest-nomination-cta">
+                <button type="button" class="btn-copper" id="openSuggestNominationBtn">✦ Предложить номинацию</button>
+            </div>
         </div>
     </main>
 
@@ -188,6 +215,20 @@
                 </div>
             </div>
             <div class="stats-grid" id="adminStatsGrid"></div>
+        </div>
+    </section>
+
+    <!-- Раздел для Admin: Список проголосовавших участников -->
+    <section class="admin-panel container" id="adminVotersListSection" style="display: none;">
+        <div class="nomination-stage admin-box">
+            <div class="nomination-header centered-header">
+                <div class="nomination-title-wrap">
+                    <div class="category-kicker">АКТИВНОСТЬ БАНДЫ</div>
+                    <h2>♛ Кто уже проголосовал <span class="badge-count" id="votersListCount">0</span></h2>
+                    <p>Ники участников, отдавших хотя бы один голос, и количество номинаций, в которых они проголосовали.</p>
+                </div>
+            </div>
+            <div class="voters-list-grid" id="adminVotersListGrid"></div>
         </div>
     </section>
 

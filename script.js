@@ -15,7 +15,9 @@ const STATUETTE_FILES_BY_ID = {
     'vodila': 'statuette-vodila.jpg',
     'ship': 'statuette-ship.jpg',
     'style': 'statuette-style.jpg',
-    'charisma': 'statuette-charisma.jpg'
+    'charisma': 'statuette-charisma.jpg',
+    'charisma-r2': 'statuette-charisma.jpg',
+    'zavoz-r2': 'statuette-zavoz.jpg'
 };
 
 // Запасное сопоставление по названию номинации (если id в базе отличается)
@@ -46,17 +48,31 @@ let nomineesData = [];
 let votesData = [];
 let suggestionsData = [];
 let suggestedNominationsData = [];
+let adminVotersSummary = [];
 let activeNominationId = null;
 let poolCenterIndex = 0;
 let isPoolAnimating = false;
 let isVotingBusy = false;
 let isVotingClosed = false;
+let isRound2Active = false;
 const videoThumbnailCache = new Map();
 
 function isAdmin() {
     if (!currentUser) return false;
     const uname = currentUser.user_metadata?.username || '';
     return uname.trim().toLowerCase() === 'admin';
+}
+
+function isRound2Nomination(nom) {
+    return Boolean(nom && typeof nom.id === 'string' && nom.id.endsWith('-r2'));
+}
+
+function getMainNominations() {
+    return nominationsData.filter(n => !isRound2Nomination(n));
+}
+
+function getRound2Nominations() {
+    return nominationsData.filter(n => isRound2Nomination(n));
 }
 
 function getStatuetteSrc(nom) {
@@ -524,7 +540,9 @@ function updateAuthUI() {
 
 function updateVotingStatusUI() {
     const toggleBtn = document.getElementById('toggleVotingBtn');
+    const toggleRound2Btn = document.getElementById('toggleRound2Btn');
     const countdownTitle = document.getElementById('countdownTitle');
+    const poolSection = document.getElementById('nominationsPoolSection');
 
     if (toggleBtn) {
         if (isVotingClosed) {
@@ -538,10 +556,33 @@ function updateVotingStatusUI() {
         }
     }
 
+    if (toggleRound2Btn) {
+        if (isRound2Active) {
+            toggleRound2Btn.textContent = '🔥 2й раунд: ВКЛ';
+            toggleRound2Btn.classList.remove('btn-copper');
+            toggleRound2Btn.classList.add('btn-outline');
+        } else {
+            toggleRound2Btn.textContent = '⛓️ 2й раунд';
+            toggleRound2Btn.classList.remove('btn-outline');
+            toggleRound2Btn.classList.add('btn-copper');
+        }
+    }
+
+    // Цепь на основном пуле висит только во время активного 2-го раунда,
+    // а при закрытии голосования снимается
+    if (poolSection) {
+        const shouldShowChains = isRound2Active && !isVotingClosed;
+        poolSection.classList.toggle('pool-chained', shouldShowChains);
+    }
+
     if (countdownTitle) {
-        countdownTitle.textContent = isVotingClosed
-            ? '🔒 Голосование закрыто'
-            : 'До конца голосования осталось';
+        if (isVotingClosed) {
+            countdownTitle.textContent = '🔒 Голосование закрыто';
+        } else if (isRound2Active) {
+            countdownTitle.textContent = '🔥 Идёт 2-й раунд голосования';
+        } else {
+            countdownTitle.textContent = 'До конца голосования осталось';
+        }
     }
 }
 
@@ -550,14 +591,15 @@ async function loadAllData() {
     const queries = [
         supabaseClient.from('nominations').select('id,title,description,sort_order').order('sort_order', { ascending: true }),
         supabaseClient.from('nominees').select('id,nomination_id,name,subtitle,image_url,media_type,created_at').order('created_at', { ascending: true }),
-        supabaseClient.from('app_settings').select('value').eq('key', 'voting_closed').maybeSingle()
+        supabaseClient.from('app_settings').select('key,value')
     ];
 
     if (adminMode) {
         queries.push(
             supabaseClient.from('votes').select('id,user_id,nomination_id,nominee_id'),
             supabaseClient.from('suggested_nominees').select('*').order('created_at', { ascending: false }),
-            supabaseClient.from('suggested_nominations').select('*').order('created_at', { ascending: false })
+            supabaseClient.from('suggested_nominations').select('*').order('created_at', { ascending: false }),
+            supabaseClient.rpc('get_admin_voters_summary')
         );
     } else if (currentUser) {
         queries.push(
@@ -572,6 +614,7 @@ async function loadAllData() {
     const voteRes = results[3];
     const sugRes = results[4];
     const nomSugRes = results[5];
+    const votersSummaryRes = results[6];
 
     if (nomRes.error) {
         if (nominationsData.length === 0) {
@@ -583,21 +626,174 @@ async function loadAllData() {
 
     nominationsData = nomRes.data || [];
     nomineesData = candRes.data || [];
-    isVotingClosed = Boolean(settingsRes && !settingsRes.error && settingsRes.data && settingsRes.data.value);
+
+    const settingsMap = new Map();
+    if (settingsRes && !settingsRes.error && Array.isArray(settingsRes.data)) {
+        settingsRes.data.forEach(row => settingsMap.set(row.key, Boolean(row.value)));
+    }
+    isVotingClosed = settingsMap.get('voting_closed') || false;
+    isRound2Active = settingsMap.get('round2_active') || false;
+
     votesData = (voteRes && !voteRes.error && voteRes.data) ? voteRes.data : [];
     suggestionsData = (adminMode && sugRes && !sugRes.error && sugRes.data) ? sugRes.data : [];
     suggestedNominationsData = (adminMode && nomSugRes && !nomSugRes.error && nomSugRes.data) ? nomSugRes.data : [];
+    adminVotersSummary = (adminMode && votersSummaryRes && !votersSummaryRes.error && Array.isArray(votersSummaryRes.data))
+        ? votersSummaryRes.data
+        : [];
 
     saveToCache();
 
     updateVotingStatusUI();
+    renderRound2Section();
     renderAdminSuggestions();
     renderAdminNominationSuggestions();
     renderAdminStats();
+    renderAdminVotersList();
     renderStatuettePool();
 
     if (activeNominationId) {
         renderNominationModalContent(activeNominationId);
+    }
+}
+
+// Рендер блока 2-го раунда (Суперфинал)
+function renderRound2Section() {
+    const section = document.getElementById('round2Section');
+    const container = document.getElementById('round2Container');
+    const subtitleEl = document.getElementById('round2Subtitle');
+
+    if (!section || !container) return;
+
+    const adminMode = isAdmin();
+    const round2Noms = getRound2Nominations();
+
+    // Показываем блок, если это админ (по умолчанию для настройки) или если 2-й раунд включён
+    if (!adminMode && !isRound2Active) {
+        section.style.display = 'none';
+        return;
+    }
+
+    section.style.display = 'block';
+
+    if (subtitleEl) {
+        if (adminMode && !isRound2Active) {
+            subtitleEl.innerHTML = `Добавь финалистов и нажми <b>«⛓️ 2й раунд»</b> сверху, чтобы открыть этот блок для участников.<div><span class="round2-preview-badge">Предпросмотр Admin (скрыто от участников)</span></div>`;
+        } else if (isVotingClosed) {
+            subtitleEl.innerHTML = `Решающее голосование в номинациях, где лидеры 1-го тура разделили первое место.<div><span class="voting-closed-badge">🔒 Голосование закрыто</span></div>`;
+        } else {
+            subtitleEl.textContent = 'Решающее голосование в номинациях, где лидеры 1-го тура разделили первое место.';
+        }
+    }
+
+    if (round2Noms.length === 0) {
+        container.innerHTML = `<div class="empty-state">Номинации 2-го раунда ещё не добавлены в базу (выполни SQL-скрипт в Supabase).</div>`;
+        return;
+    }
+
+    const votingDisabled = adminMode || isVotingClosed || !isRound2Active;
+
+    container.innerHTML = round2Noms.map(nom => {
+        const nomNominees = nomineesData.filter(n => n.nomination_id === nom.id);
+        const nomVotes = votesData.filter(v => v.nomination_id === nom.id);
+        const userVote = (currentUser && !adminMode) ? nomVotes.find(v => v.user_id === currentUser.id) : null;
+
+        const cardsHtml = nomNominees.map(cand => {
+            const isVotedByMe = !adminMode && userVote && userVote.nominee_id === cand.id;
+            const mediaHtml = renderMediaElement(cand.image_url, cand.media_type, cand.name, cand.subtitle);
+            const cardRoleClass = votingDisabled ? 'admin-view-card' : 'selectable-card';
+
+            return `
+                <div
+                    class="nominee-card ${cardRoleClass} ${isVotedByMe ? 'voted' : ''}"
+                    data-nomination="${nom.id}"
+                    data-nominee="${cand.id}">
+                    ${adminMode ? `
+                        <div class="admin-card-controls">
+                            <button type="button" class="edit-nominee-btn" data-id="${cand.id}" data-nom-title="${escapeHtml(nom.title)}" title="Редактировать номинанта">✎</button>
+                            <button type="button" class="delete-nominee-btn" data-id="${cand.id}" title="Удалить кандидата">✕</button>
+                        </div>
+                    ` : ''}
+                    ${isVotedByMe ? '<div class="voted-ribbon">✓ ВЫБРАНО</div>' : ''}
+                    <div class="square-photo-box">
+                        ${mediaHtml}
+                        <div class="photo-caption-overlay">
+                            <div class="nominee-name">${renderNomineeName(cand.name, cand.image_url, cand.media_type)}</div>
+                            ${cand.subtitle ? `<div class="nominee-subtitle">${escapeHtml(cand.subtitle)}</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const addCardHtml = adminMode ? `
+            <div
+                class="nominee-card add-variant-square-card"
+                data-id="${nom.id}"
+                data-title="${escapeHtml(nom.title)}">
+                <div class="add-square-inner">
+                    <div class="add-plus-emblem">+</div>
+                    <div class="add-square-label">Добавить вариант</div>
+                </div>
+            </div>
+        ` : '';
+
+        return `
+            <div class="round2-nom-block">
+                <div class="round2-nom-header">
+                    <h3>${escapeHtml(nom.title)}</h3>
+                    ${nom.description ? `<p>${escapeHtml(nom.description)}</p>` : ''}
+                </div>
+                <div class="nominees-grid">
+                    ${cardsHtml}${addCardHtml}
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    container.querySelectorAll('.nominee-card').forEach(card => attachInteractiveGlint(card, false));
+    attachVideoPreviewListeners(container);
+    hydrateAsyncThumbnails(container);
+
+    if (!votingDisabled) {
+        container.querySelectorAll('.selectable-card').forEach(card => {
+            card.addEventListener('click', (e) => {
+                if (e.target.closest('.video-play-btn') || e.target.closest('.nominee-name-link')) return;
+                handleVote(card.dataset.nomination, card.dataset.nominee);
+            });
+        });
+    }
+
+    if (adminMode) {
+        container.querySelectorAll('.edit-nominee-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const cand = nomineesData.find(n => String(n.id) === String(btn.dataset.id));
+                if (!cand) return;
+                openEditNomineeModal(cand, btn.dataset.nomTitle || '2-й раунд');
+            });
+        });
+
+        container.querySelectorAll('.delete-nominee-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (!confirm('Точно удалить этого номинанта из 2-го раунда?')) return;
+                await supabaseClient.from('nominees').delete().eq('id', btn.dataset.id);
+                await loadAllData();
+            });
+        });
+
+        container.querySelectorAll('.add-variant-square-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.getElementById('addNomineeForm').reset();
+                document.getElementById('editNomineeId').value = '';
+                document.getElementById('targetNominationId').value = card.dataset.id;
+                document.getElementById('addNomineeCategoryTitle').textContent = `Категория: ${card.dataset.title}`;
+                document.getElementById('nomineeModalTitle').textContent = 'Добавить номинанта';
+                document.getElementById('submitNomineeBtn').textContent = 'Опубликовать сразу';
+                document.getElementById('uploadStatus').textContent = '';
+                openModal('addNomineeModal');
+            });
+        });
     }
 }
 
@@ -797,7 +993,8 @@ function renderAdminNominationSuggestions() {
             btn.textContent = '...';
 
             const newNomId = translitSlug(item.title);
-            const maxSort = nominationsData.reduce((acc, n) => Math.max(acc, Number(n.sort_order) || 0), 0);
+            const mainNoms = getMainNominations();
+            const maxSort = mainNoms.reduce((acc, n) => Math.max(acc, Number(n.sort_order) || 0), 0);
 
             const { error: nomErr } = await supabaseClient.from('nominations').insert({
                 id: newNomId,
@@ -972,6 +1169,44 @@ function renderAdminStats() {
     }).join('');
 }
 
+// Список проголосовавших участников и количество их голосов (только для Admin)
+function renderAdminVotersList() {
+    const section = document.getElementById('adminVotersListSection');
+    const grid = document.getElementById('adminVotersListGrid');
+    const countBadge = document.getElementById('votersListCount');
+
+    if (!section || !grid) return;
+
+    if (!isAdmin()) {
+        section.style.display = 'none';
+        return;
+    }
+
+    section.style.display = 'block';
+    countBadge.textContent = adminVotersSummary.length;
+
+    if (adminVotersSummary.length === 0) {
+        grid.innerHTML = `<div class="empty-state">Пока никто не проголосовал.</div>`;
+        return;
+    }
+
+    const totalNoms = nominationsData.length;
+
+    grid.innerHTML = adminVotersSummary.map(item => {
+        const count = Number(item.votes_count) || 0;
+        const countText = totalNoms > 0
+            ? `${count} из ${totalNoms}`
+            : `${count} ${pluralizeRu(count, 'голос', 'голоса', 'голосов')}`;
+
+        return `
+            <div class="voter-row-card">
+                <span class="voter-name">♛ ${escapeHtml(item.username)}</span>
+                <span class="voter-votes-pill">${countText}</span>
+            </div>
+        `;
+    }).join('');
+}
+
 function getPosClassByOffset(offset) {
     const abs = Math.abs(offset);
     if (abs === 0) return 'pos-center';
@@ -980,11 +1215,12 @@ function getPosClassByOffset(offset) {
     return 'pos-hidden';
 }
 
-// Рендер пула из 5 видимых статуэток + 2 скрытых буферных слота по краям для плавного сдвига
+// Рендер пула из 5 видимых статуэток (только основные номинации, без 2-го раунда)
 function renderStatuettePool(disableTransition = false) {
     const track = document.getElementById('poolTrack');
+    const mainNoms = getMainNominations();
 
-    if (nominationsData.length === 0) {
+    if (mainNoms.length === 0) {
         track.innerHTML = `<div class="empty-state">Номинации пока не добавлены.</div>`;
         return;
     }
@@ -993,14 +1229,14 @@ function renderStatuettePool(disableTransition = false) {
         track.classList.add('no-transition');
     }
 
-    const total = nominationsData.length;
+    const total = mainNoms.length;
     const normalizedCenter = ((poolCenterIndex % total) + total) % total;
     const visibleOffsets = [-3, -2, -1, 0, 1, 2, 3];
     const adminMode = isAdmin();
 
     track.innerHTML = visibleOffsets.map((offset) => {
         const idx = ((normalizedCenter + offset) % total + total) % total;
-        const nom = nominationsData[idx];
+        const nom = mainNoms[idx];
         const hasVote = (currentUser && !adminMode)
             ? votesData.some(v => v.user_id === currentUser.id && v.nomination_id === nom.id)
             : false;
@@ -1037,6 +1273,7 @@ function renderStatuettePool(disableTransition = false) {
         }
         slot.addEventListener('click', () => {
             if (isPoolAnimating) return;
+            if (isRound2Active && !isVotingClosed) return;
             openNominationWindow(slot.dataset.nomId);
         });
     });
@@ -1048,7 +1285,9 @@ function renderStatuettePool(disableTransition = false) {
 }
 
 function shiftPool(delta) {
-    if (nominationsData.length === 0 || isPoolAnimating) return;
+    const mainNoms = getMainNominations();
+    if (mainNoms.length === 0 || isPoolAnimating) return;
+    if (isRound2Active && !isVotingClosed) return;
 
     const track = document.getElementById('poolTrack');
     const slots = track.querySelectorAll('.statuette-slot');
@@ -1101,7 +1340,7 @@ function renderNominationModalContent(nominationId) {
     if (!nom) return;
 
     const adminMode = isAdmin();
-    const votingDisabled = adminMode || isVotingClosed;
+    const votingDisabled = adminMode || isVotingClosed || (isRound2Active && !isRound2Nomination(nom));
     const isGrandPrix = isGrandPrixNomination(nom);
     const nomNominees = nomineesData.filter(n => n.nomination_id === nom.id);
     const nomVotes = votesData.filter(v => v.nomination_id === nom.id);
@@ -1120,6 +1359,8 @@ function renderNominationModalContent(nominationId) {
             : `Режим управления (${isVotingClosed ? 'голосование закрыто' : 'голосование отключено для Admin'})`;
     } else if (isVotingClosed) {
         descEl.innerHTML = `${escapeHtml(baseDesc)}<div><span class="voting-closed-badge">🔒 Голосование закрыто</span></div>`;
+    } else if (isRound2Active && !isRound2Nomination(nom)) {
+        descEl.innerHTML = `${escapeHtml(baseDesc)}<div><span class="voting-closed-badge">⛓️ Идёт 2-й раунд • 1-й тур закрыт</span></div>`;
     } else {
         descEl.textContent = baseDesc;
     }
@@ -1226,6 +1467,15 @@ async function handleVote(nominationId, nomineeId) {
         return;
     }
 
+    const isR2Nom = typeof nominationId === 'string' && nominationId.endsWith('-r2');
+    if (isRound2Active && !isR2Nom) {
+        alert('Сейчас идёт 2-й раунд! Голосование в основных номинациях заблокировано.');
+        return;
+    }
+    if (!isRound2Active && isR2Nom) {
+        return;
+    }
+
     if (!currentUser) {
         openModal('authModal');
         return;
@@ -1272,6 +1522,7 @@ async function handleVote(nominationId, nomineeId) {
             }
         }
 
+        renderRound2Section();
         renderStatuettePool(true);
         if (activeNominationId) {
             renderNominationModalContent(activeNominationId);
@@ -1330,6 +1581,40 @@ function hashCode(str) {
 }
 
 function setupEventListeners() {
+    const toggleRound2Btn = document.getElementById('toggleRound2Btn');
+    if (toggleRound2Btn) {
+        toggleRound2Btn.addEventListener('click', async () => {
+            if (!isAdmin()) return;
+
+            const nextRound2 = !isRound2Active;
+            const confirmText = nextRound2
+                ? 'Запустить 2-й раунд? Блок 2-го раунда откроется для всех, а основной пул номинаций заблокируется цепью.'
+                : 'Отключить 2-й раунд? Блок скроется от участников, а цепь с основного пула снимется.';
+
+            if (!confirm(confirmText)) return;
+
+            toggleRound2Btn.disabled = true;
+            try {
+                const { error } = await supabaseClient
+                    .from('app_settings')
+                    .upsert({ key: 'round2_active', value: nextRound2 }, { onConflict: 'key' });
+
+                if (error) throw error;
+
+                isRound2Active = nextRound2;
+                updateVotingStatusUI();
+                renderRound2Section();
+                if (activeNominationId) {
+                    renderNominationModalContent(activeNominationId);
+                }
+            } catch (err) {
+                alert('Ошибка при переключении 2-го раунда: ' + err.message);
+            } finally {
+                toggleRound2Btn.disabled = false;
+            }
+        });
+    }
+
     const toggleVotingBtn = document.getElementById('toggleVotingBtn');
     if (toggleVotingBtn) {
         toggleVotingBtn.addEventListener('click', async () => {
@@ -1337,7 +1622,7 @@ function setupEventListeners() {
 
             const nextClosed = !isVotingClosed;
             const confirmText = nextClosed
-                ? 'Закрыть голосование? Участники больше не смогут голосовать за номинантов.'
+                ? 'Закрыть голосование? Участники не смогут голосовать и менять выбор, цепь с основного пула снимется, а блок 2-го раунда останется видимым.'
                 : 'Снова открыть голосование для участников?';
 
             if (!confirm(confirmText)) return;
@@ -1352,6 +1637,7 @@ function setupEventListeners() {
 
                 isVotingClosed = nextClosed;
                 updateVotingStatusUI();
+                renderRound2Section();
                 if (activeNominationId) {
                     renderNominationModalContent(activeNominationId);
                 }
@@ -1372,6 +1658,7 @@ function setupEventListeners() {
     });
 
     document.getElementById('openSuggestNominationBtn').addEventListener('click', () => {
+        if (isRound2Active && !isVotingClosed) return;
         if (!currentUser) {
             openModal('authModal');
             return;

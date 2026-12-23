@@ -579,9 +579,9 @@ header, section, nav, main, footer {
     opacity: 0.85;
 }
 
-/* Плашка с количеством проголосовавших и кнопкой закрытия голосования (только для Admin) */
+/* Плашка с количеством проголосовавших и кнопками управления (только для Admin) */
 .admin-voters-banner {
-    max-width: 780px;
+    max-width: 920px;
     margin: 18px auto 0;
     padding: 0 20px;
     justify-content: center;
@@ -640,6 +640,20 @@ header, section, nav, main, footer {
     border: 1px solid var(--crimson-gloss);
     color: #ff9aa3;
     font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.round2-preview-badge {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 213, 90, 0.16);
+    border: 1px solid var(--gold-glow);
+    color: var(--gold-glow);
+    font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -775,6 +789,57 @@ header, section, nav, main, footer {
     transform: translateY(-8px);
 }
 
+/* Блок 2-го раунда (Суперфинал) */
+.round2-section {
+    margin-top: 22px;
+}
+
+.round2-stage {
+    border-color: var(--gold-glow);
+    box-shadow:
+        inset 0 0 0 5px var(--crimson-gloss),
+        inset 0 0 0 6.5px var(--gold-glow),
+        0 0 42px rgba(217, 24, 41, 0.32),
+        0 22px 55px rgba(0, 0, 0, 0.92);
+}
+
+.round2-nominations-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 34px;
+    margin-top: 26px;
+}
+
+.round2-nom-block {
+    padding-top: 24px;
+    border-top: 1px solid rgba(247, 199, 174, 0.22);
+}
+
+.round2-nom-block:first-child {
+    padding-top: 0;
+    border-top: none;
+}
+
+.round2-nom-header {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.round2-nom-header h3 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.2rem, 2.3vw, 1.65rem);
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: var(--gold-glow);
+    text-shadow: 0 0 14px rgba(255, 213, 90, 0.3);
+}
+
+.round2-nom-header p {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin-top: 4px;
+}
+
 /* Пул из 5 статуэток почти на всю ширину экрана */
 .pool-section {
     width: 100%;
@@ -796,6 +861,58 @@ header, section, nav, main, footer {
     background: radial-gradient(ellipse at center, rgba(217, 24, 41, 0.16) 0%, rgba(255, 213, 90, 0.06) 42%, transparent 72%);
     pointer-events: none;
     z-index: 0;
+}
+
+/* Цепь поверх основного пула во время 2-го раунда */
+.pool-chain-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: rgba(5, 4, 5, 0.58);
+    backdrop-filter: blur(2px);
+    cursor: not-allowed;
+    user-select: none;
+    overflow: hidden;
+}
+
+.pool-section.pool-chained .pool-chain-overlay {
+    display: flex;
+}
+
+.pool-section.pool-chained .pool-content-wrap {
+    pointer-events: none;
+    filter: grayscale(0.45) brightness(0.55);
+    transition: filter 0.35s ease;
+}
+
+.pool-chain-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.95));
+}
+
+.pool-chain-label {
+    position: relative;
+    z-index: 2;
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(168, 16, 30, 0.92), rgba(14, 9, 10, 0.96));
+    border: 2px solid var(--copper-bright);
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-size: clamp(0.82rem, 1.4vw, 1.08rem);
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-align: center;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.92), 0 0 28px rgba(217, 24, 41, 0.55);
 }
 
 .pool-intro {
@@ -1411,6 +1528,47 @@ header, section, nav, main, footer {
     font-size: 0.82rem;
     color: var(--text-muted);
     font-style: italic;
+}
+
+/* Список проголосовавших участников для Admin */
+.voters-list-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+}
+
+.voter-row-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #140d0f 0%, #0a0607 100%);
+    border: 1.5px solid rgba(212, 140, 106, 0.42);
+    box-shadow: inset 0 0 0 2px rgba(168, 16, 30, 0.22), 0 8px 20px rgba(0, 0, 0, 0.72);
+}
+
+.voter-name {
+    font-weight: 700;
+    font-size: 0.94rem;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.voter-votes-pill {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--gold-glow);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(217, 24, 41, 0.24);
+    border: 1px solid rgba(247, 199, 174, 0.5);
+    white-space: nowrap;
 }
 
 /* Стилизованное окно номинации */
@@ -2146,7 +2304,8 @@ header, section, nav, main, footer {
         gap: 14px;
     }
     .stats-grid,
-    .nom-suggestions-grid {
+    .nom-suggestions-grid,
+    .voters-list-grid {
         grid-template-columns: 1fr;
     }
     .video-modal-box {
