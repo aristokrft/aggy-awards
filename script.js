@@ -37,8 +37,8 @@ const STATUETTE_FILES_BY_TITLE = {
 
 const DEFAULT_STATUETTE_FILE = 'statuette.jpg';
 
-// Дата окончания голосования (24 декабря 2026, 00:00 по МСК)
-const VOTING_DEADLINE_ISO = '2026-12-24T00:00:00+03:00';
+// Дата окончания голосования (25 декабря 2026, 00:00 по МСК)
+const VOTING_DEADLINE_ISO = '2026-12-25T12:00:00+03:00';
 const CACHE_STORAGE_KEY = 'aggy_public_cache_v1';
 
 let currentUser = null;
